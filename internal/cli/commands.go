@@ -471,14 +471,6 @@ func buildCmd(f *flag.FlagSet) func(*env, []string) error {
 		if st.Unplaced > 0 {
 			e.printf("%s\n", e.yellow(count(st.Unplaced, "paragraph")+" not found in the original file, so without notes."))
 		}
-		meta, err := b.Meta()
-		if err != nil {
-			return err
-		}
-		if !*clean && app.NeedsSource(b, meta) {
-			e.printf("%s\n", e.yellow("The original EPUB is not kept with this book, so its layout and pictures are missing."))
-			e.printf("Add it with: glossa attach %s FILE.epub\n", b.Folder())
-		}
 		if *validate {
 			if _, err := exec.LookPath("epubcheck"); err != nil {
 				return errors.New("epubcheck is not installed")
