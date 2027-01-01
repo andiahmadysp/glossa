@@ -2,6 +2,7 @@ package book
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -36,5 +37,25 @@ func TestMetaKeepsEachKeyOnce(t *testing.T) {
 	}
 	if strings.Contains(string(data), "cover_set") || !strings.Contains(string(data), `"mine":1`) {
 		t.Fatalf("%s", data)
+	}
+}
+
+func TestFindNamesTheMatches(t *testing.T) {
+	l := Library{Home: t.TempDir()}
+	for _, name := range []string{"pg84", "pg85"} {
+		b := Open(filepath.Join(l.Home, name))
+		if err := b.Init(); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.SaveMeta(Meta{Title: name, Slug: name}); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.SaveSections([]Section{{ID: "s001"}}, Report{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := l.Find("pg8", "")
+	if err == nil || !strings.Contains(err.Error(), "pg84, pg85") {
+		t.Fatal(err)
 	}
 }

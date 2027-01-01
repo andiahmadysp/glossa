@@ -76,10 +76,13 @@ func (l Library) Find(arg, cwd string) (*Book, error) {
 				hits = append(hits, b)
 			}
 		}
-		if len(hits) == 1 {
+		switch len(hits) {
+		case 1:
 			return hits[0], nil
+		case 0:
+			return nil, fmt.Errorf("no book named %q. See: glossa list", arg)
 		}
-		return nil, fmt.Errorf("no book named %q. See: glossa list", arg)
+		return nil, fmt.Errorf("%q fits several books: %s", arg, folders(hits))
 	}
 	if abs, err := filepath.Abs(cwd); err == nil {
 		for dir := abs; ; dir = filepath.Dir(dir) {
@@ -97,11 +100,7 @@ func (l Library) Find(arg, cwd string) (*Book, error) {
 	case 0:
 		return nil, errors.New("no books yet. Start one with: glossa add <file.epub>")
 	}
-	names := make([]string, len(books))
-	for i, b := range books {
-		names[i] = b.Folder()
-	}
-	return nil, fmt.Errorf("several books, name one: %s", strings.Join(names, ", "))
+	return nil, fmt.Errorf("several books, name one: %s", folders(books))
 }
 
 func (l Library) knownPath() string { return filepath.Join(l.Home, "known.txt") }
@@ -170,4 +169,12 @@ func (b *Book) Lock() (func(), error) {
 		os.Remove(p) // left behind by a process that ended
 	}
 	return nil, errors.New("could not lock the book")
+}
+
+func folders(books []*Book) string {
+	names := make([]string, len(books))
+	for i, b := range books {
+		names[i] = b.Folder()
+	}
+	return strings.Join(names, ", ")
 }
