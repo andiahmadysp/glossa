@@ -123,8 +123,8 @@ func TestAllSections(t *testing.T) {
 	if left, _ := run.Pending(b, false, 0); len(left) != 0 {
 		t.Fatal(left)
 	}
-	// later sections see what happened earlier
-	if last := s.calls[len(s.calls)-1].Prompt; !strings.Contains(last, "[Chapter 1] Gist.") {
+	// later sections see what happened earlier; in parallel, whichever had finished by then
+	if last := s.calls[len(s.calls)-1].Prompt; !strings.Contains(last, "] Gist.") {
 		t.Fatal("no story so far in the last packet")
 	}
 }
