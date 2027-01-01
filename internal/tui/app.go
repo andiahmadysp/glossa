@@ -223,13 +223,14 @@ func (m *Model) View() tea.View {
 		foot = append(wrap(m.ask.question, width), hints([]hint{{"y", "yes"}, {"n", "no"}}, width))
 	default:
 		if m.note != "" {
-			style := dim
-			if m.noteBad {
-				style = bad
+			text := wrap(m.note, width)
+			for _, l := range text {
+				if m.noteBad {
+					l = bad.Render(l)
+				}
+				foot = append(foot, l)
 			}
-			for _, l := range wrap(m.note, width) {
-				foot = append(foot, style.Render(l))
-			}
+			foot = append(foot, "") // apart from the keys, so that it is read
 		}
 		if !m.quit {
 			foot = append(foot, hints(m.top().hints(m), width))
