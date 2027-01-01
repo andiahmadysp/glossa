@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -56,6 +57,19 @@ func newTest(t *testing.T) (*Model, *book.Book) {
 	m.stack = []screen{&library{}}
 	m.focusTop()
 	return m, b
+}
+
+// withTool puts a stand in for the default AI tool on PATH. It is looked up, never run.
+func withTool(t *testing.T) {
+	t.Helper()
+	name, dir := "claude", t.TempDir()
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
 // send delivers a message and then runs the commands it leads to, except timers.
@@ -150,6 +164,7 @@ func TestEveryScreenFits(t *testing.T) {
 	m.push(&doctor{})
 	everySize(t, m)
 	keys(t, m, "esc")
+	withTool(t) // setup only lets an installed tool be chosen, and a CI machine has none
 	m.push(newSetup(m))
 	for range 5 {
 		everySize(t, m)
