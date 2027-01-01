@@ -885,7 +885,7 @@ func configCmd(f *flag.FlagSet) func(*env, []string) error {
 			e.printf("%s\n", config.Path())
 			return nil
 		case "reset":
-			return config.Save(config.Default())
+			return config.Reset()
 		}
 		return usageError{"use list, get, set, path or reset"}
 	}

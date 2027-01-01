@@ -466,3 +466,16 @@ func TestKnownWordsMayBeSeparatedByCommas(t *testing.T) {
 	keys(t, m, "enter")
 	shows(t, m, "Added 3 words")
 }
+
+func TestBrokenSettingsAreNotOverwritten(t *testing.T) {
+	m, _ := newTest(t)
+	if err := os.WriteFile(config.Path(), []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, _ := config.Find("names")
+	m.set(s, "off")
+	if data, err := os.ReadFile(config.Path()); err != nil || string(data) != "{" {
+		t.Fatalf("%q %v", data, err)
+	}
+	shows(t, m, "glossa config reset")
+}

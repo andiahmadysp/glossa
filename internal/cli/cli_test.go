@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/andiahmadysp/glossa/internal/config"
 	"github.com/andiahmadysp/glossa/internal/testbook"
 	"github.com/andiahmadysp/glossa/internal/update"
 )
@@ -191,4 +193,18 @@ func TestUpdate(t *testing.T) {
 	t.Setenv("CI", "")
 	want(t, run("0.1.0", false, "config", "set", "update_check", "off"), OK)
 	quiet("turned off", run("0.1.0", true, "list"))
+}
+
+func TestBrokenSettingsAreNotOverwritten(t *testing.T) {
+	glossa := setup(t)
+	broken := `{"language": "es",`
+	if err := os.WriteFile(config.Path(), []byte(broken), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want(t, glossa("", "config", "set", "names", "off"), Failure, "glossa config reset")
+	if data, err := os.ReadFile(config.Path()); err != nil || string(data) != broken {
+		t.Fatalf("%q %v", data, err)
+	}
+	want(t, glossa("", "config", "reset"), OK)
+	want(t, glossa("", "config", "set", "names", "off"), OK)
 }

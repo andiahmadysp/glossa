@@ -105,8 +105,17 @@ func Load() (c Config, exists bool, err error) {
 	return c, true, nil
 }
 
-// Save writes the settings.
-func Save(c Config) error { return text.WriteJSON(Path(), c) }
+// Save writes the settings. A file that cannot be read is left alone: what the caller holds is
+// the defaults, and writing them would throw away everything in it.
+func Save(c Config) error {
+	if _, _, err := Load(); err != nil {
+		return fmt.Errorf("the settings file is broken and was not changed (%w). Fix it, or start over with: glossa config reset", err)
+	}
+	return text.WriteJSON(Path(), c)
+}
+
+// Reset replaces the settings file with the defaults, whatever is in it.
+func Reset() error { return text.WriteJSON(Path(), Default()) }
 
 // LibraryDir is the folder holding the books: $GLOSSA_HOME, else the setting, else ~/Glossa.
 func (c Config) LibraryDir() string {
