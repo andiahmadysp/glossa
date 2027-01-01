@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1
+
+- A recap kept for a tap (`recaps tap`) now opens on a page of its own with a link back, instead of
+  a popup that some reading apps cannot scroll.
+- `glossa update` installs the newest release after checking it against the published checksum, and
+  `--check` only looks. In the screens, `u` does the same.
+- glossa says when a newer version is out. It asks github.com once a day, and `update_check off`
+  stops that.
+- The Ollama engine has been tried with a small local model.
+- Replaces 0.1.0.
+
 ## 0.1.0
 
 First public release.

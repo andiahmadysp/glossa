@@ -29,3 +29,5 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 )
+
+retract v0.1.0 // replaced by v0.1.1
