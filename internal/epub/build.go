@@ -440,7 +440,11 @@ func (p *plan) about() string {
 	case p.stats.Names > 0:
 		how = append(how, "A faint line under a name reminds you who it is.")
 	}
-	switch p.o.Recaps {
+	recaps := p.o.Recaps
+	if p.stats.Recaps == 0 {
+		recaps = Off // say nothing about what the book does not have
+	}
+	switch recaps {
 	case RecapsBefore:
 		how = append(how, "Each section starts with what happened just before.")
 	case RecapsAfter:
@@ -449,10 +453,17 @@ func (p *plan) about() string {
 		how = append(how, "Tap Recap at the end of a section for what happened in it.")
 	}
 	credit := p.meta.Credit
-	if credit == "" {
-		credit = "Recaps and annotations: AI-assisted."
+	if credit == "" || credit == book.DefaultCredit {
+		credit = book.DefaultCredit
+		if p.stats.Recaps == 0 {
+			credit = "Annotations: AI-assisted."
+		}
 	}
-	return `<h1>About this edition</h1><p>` + strings.Join(how, " ") + `</p><p>` + esc(credit) + `</p>`
+	text := `<h1>About this edition</h1>`
+	if len(how) > 0 {
+		text += `<p>` + strings.Join(how, " ") + `</p>`
+	}
+	return text + `<p>` + esc(credit) + `</p>`
 }
 
 // Build writes the EPUB and reports what went into it.

@@ -68,6 +68,9 @@ type Report struct {
 	Skipped      []importer.Skipped `json:"skipped"`
 }
 
+// DefaultCredit is the line a book is added with.
+const DefaultCredit = "Recaps and annotations: AI-assisted."
+
 // Meta is meta.json. Unknown keys are kept when the file is rewritten.
 type Meta struct {
 	Title       string `json:"title"`

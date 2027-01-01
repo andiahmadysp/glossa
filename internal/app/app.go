@@ -238,7 +238,7 @@ func (a App) Save(d *Draft) (*book.Book, int, error) {
 		meta.Created = book.Now()
 	}
 	if meta.Credit == "" {
-		meta.Credit = "Recaps and annotations: AI-assisted."
+		meta.Credit = book.DefaultCredit
 	}
 	if err := b.SaveMeta(meta); err != nil {
 		return nil, 0, err

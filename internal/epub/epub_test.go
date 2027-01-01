@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"encoding/xml"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -238,5 +239,20 @@ func TestRewriteWithOtherPrefixes(t *testing.T) {
 	if dc["title"] != 1 || dc["creator"] != 1 || dc["language"] != 1 || !strings.Contains(got, ">New</d:title>") ||
 		!strings.Contains(got, `<o:item id="x"`) || !strings.Contains(got, `<o:itemref idref="x"/>`) {
 		t.Errorf("%v\n%s", dc, got)
+	}
+}
+
+func TestAboutWithoutRecaps(t *testing.T) {
+	b := sample(t)
+	for _, id := range []string{"s001", "s002"} {
+		_ = os.Remove(b.RecapPath(id))
+	}
+	out := filepath.Join(t.TempDir(), "o.epub")
+	for _, mode := range []string{RecapsAfter, RecapsBefore, RecapsTap} {
+		if _, err := Build(b, Options{Recaps: mode, NoWords: true, Out: out}); err != nil {
+			t.Fatal(err)
+		}
+		about := open(t, out)["OEBPS/about.xhtml"]
+		lacks(t, about, "ecap", "Each section", "<p></p>")
 	}
 }
