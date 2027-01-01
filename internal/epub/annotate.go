@@ -452,6 +452,9 @@ func (p *plan) repack(docs map[string]string, pages map[string]*page, source imp
 	}
 	if data != nil && !bytes.Equal(data, source.Cover) {
 		// set by hand: overwrite the file so the cover page shows it too, or add one
+		if data, ext, err = portable(data, ext); err != nil {
+			return nil, err
+		}
 		if name := pkg.item(coverID); name != "" && ext == source.CoverExt {
 			changed[name] = string(data)
 		} else {

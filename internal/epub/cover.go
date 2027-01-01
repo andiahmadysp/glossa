@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+	"image/jpeg"
 	"image/png"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
+	"golang.org/x/image/webp"
 )
 
 const (
@@ -27,6 +29,26 @@ var (
 	faint = color.RGBA{108, 110, 116, 255}
 	rule  = color.RGBA{47, 111, 124, 255}
 )
+
+// portable turns a cover into one every reading app shows: Apple asks for JPEG or PNG, and
+// WebP is not safe yet. A picture that cannot be decoded is left as it is.
+func portable(data []byte, ext string) ([]byte, string, error) {
+	if ext != "webp" {
+		return data, ext, nil
+	}
+	img, err := webp.Decode(bytes.NewReader(data))
+	if err != nil {
+		return data, ext, nil
+	}
+	flat := image.NewRGBA(img.Bounds())
+	draw.Draw(flat, flat.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.Draw(flat, flat.Bounds(), img, img.Bounds().Min, draw.Over)
+	var out bytes.Buffer
+	if err := jpeg.Encode(&out, flat, &jpeg.Options{Quality: 92}); err != nil {
+		return nil, "", err
+	}
+	return out.Bytes(), "jpg", nil
+}
 
 // drawable reports whether the font has every character of s.
 func drawable(f *sfnt.Font, s string) bool {

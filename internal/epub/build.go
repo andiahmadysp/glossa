@@ -674,6 +674,10 @@ func (p *plan) rebuild() ([]byte, error) {
 		}
 		ext = "png"
 	}
+	cover, ext, err := portable(cover, ext)
+	if err != nil {
+		return nil, err
+	}
 	files = append(files, file{"cover." + ext, string(cover)}, file{"cover.xhtml", xhtml(meta.Title,
 		`<section class="cover" epub:type="cover"><img src="cover.`+ext+`" alt="Cover of `+attr(meta.Title)+`"/></section>`)})
 	manifest := []string{`<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,

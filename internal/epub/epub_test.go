@@ -2,7 +2,9 @@ package epub
 
 import (
 	"archive/zip"
+	"encoding/base64"
 	"encoding/xml"
+	"image/jpeg"
 	"io"
 	"os"
 	"path/filepath"
@@ -289,4 +291,25 @@ func TestCleanHeadings(t *testing.T) {
 	nav := files["OEBPS/nav.xhtml"]
 	has(t, nav, `<a href="s001.xhtml">ONE</a>`, `<a href="s003.xhtml">Part 3</a>`, `<a href="s004.xhtml">Two</a>`)
 	lacks(t, nav, `href="s002.xhtml"`)
+}
+
+func TestWebPCoverBecomesJPEG(t *testing.T) {
+	const webp = "UklGRjoAAABXRUJQVlA4IC4AAACwAQCdASoEAAYAAUAmJaACdLoABDAAAP7x3I/4DdfFtMv/vYL/3YL/3YL/WwAA"
+	data, err := base64.StdEncoding.DecodeString(webp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := sample(t)
+	if err := b.SaveCover(data, "webp"); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "o.epub")
+	if _, err := Build(b, Options{Layout: LayoutClean, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	files := open(t, out)
+	if _, err := jpeg.Decode(strings.NewReader(files["OEBPS/cover.jpg"])); err != nil {
+		t.Fatal(err)
+	}
+	has(t, files["OEBPS/content.opf"], `href="cover.jpg" media-type="image/jpeg" properties="cover-image"`)
 }
