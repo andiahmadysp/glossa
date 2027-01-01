@@ -66,6 +66,17 @@ take the zip from the [releases page](https://github.com/andiahmadysp/glossa/rel
 git clone https://github.com/andiahmadysp/glossa && cd glossa && go build .
 ```
 
+**Update**
+
+```sh
+glossa update          # install the newest release in place of this one
+glossa update --check  # only look
+```
+
+When a newer version is out, glossa says so after a command and in the library, where `u` opens the
+update screen. The download is checked against the release checksums. A build from source that is not
+a release is left alone. To stop the notice, use `glossa config set update_check off`.
+
 You also need one AI command line tool, installed and signed in:
 
 | Engine | Tool | Status |
@@ -146,6 +157,7 @@ glossa build walden --open         # write the EPUB and open it
 | `check`, `redo ID...` | re-check recaps, or process sections again |
 | `next`, `submit` | do a section by hand in any chat window |
 | `config` | read and change settings |
+| `update` | install the newest release (`--check` only looks) |
 | `remove BOOK` | delete a book and everything made for it |
 | `doctor`, `install-skill`, `home` | setup check, Claude Code skill, library folder |
 
@@ -225,9 +237,11 @@ Change them on the settings screen (`s` in the library), or with `glossa config 
 | `layout` | `original` | annotate the original EPUB, or build a `clean` one from the text |
 | `open_after_build` | off | open the EPUB in your reading app |
 | `library` | `~/Glossa` | where books are kept |
+| `update_check` | on | ask github.com once a day whether a newer version is out |
 
 Environment: `GLOSSA_HOME` (library folder), `GLOSSA_CONFIG` (settings file), `GLOSSA_ENGINE`,
-`GLOSSA_ENGINE_CMD` (the custom engine), `NO_COLOR`.
+`GLOSSA_ENGINE_CMD` (the custom engine), `NO_COLOR`. `GLOSSA_NO_UPDATE_NOTIFIER`,
+`NO_UPDATE_NOTIFIER` or `CI` also stop the update notice.
 
 ## Your files
 
@@ -256,6 +270,8 @@ Everything is plain text you can read and edit. One folder per book:
   With `ollama` it stays on your computer.
 - glossa has no server, account or telemetry. It never reads or stores your sign-in: it runs the
   tool you installed, as you.
+- Once a day it asks github.com which version is newest. Nothing about you or your books is sent.
+  `update_check off` stops it.
 - With `claude`, glossa runs the unmodified Claude Code binary with its tools switched off. Your
   plan's terms and limits apply, for your own individual use.
 

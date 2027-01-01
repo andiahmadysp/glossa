@@ -10,11 +10,13 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/andiahmadysp/glossa/internal/app"
 	"github.com/andiahmadysp/glossa/internal/book"
 	"github.com/andiahmadysp/glossa/internal/config"
 	"github.com/andiahmadysp/glossa/internal/importer"
+	"github.com/andiahmadysp/glossa/internal/update"
 )
 
 // Exit codes.
@@ -26,14 +28,16 @@ const (
 )
 
 type env struct {
-	ctx    context.Context
-	in     io.Reader
-	out    io.Writer
-	errOut io.Writer
-	tty    bool // stdout and stdin are a terminal
-	colour bool
-	app    app.App
-	first  bool // no settings file yet
+	ctx     context.Context
+	in      io.Reader
+	out     io.Writer
+	errOut  io.Writer
+	tty     bool // stdout and stdin are a terminal
+	errTTY  bool // and so is stderr
+	version string
+	colour  bool
+	app     app.App
+	first   bool // no settings file yet
 }
 
 func (e *env) paint(code, s string) string {
@@ -92,7 +96,7 @@ func isTerminal(f *os.File) bool {
 // Main runs one command and returns the exit code.
 func Main(ctx context.Context, args []string, version string) int {
 	tty := isTerminal(os.Stdout) && isTerminal(os.Stdin)
-	e := &env{ctx: ctx, in: os.Stdin, out: os.Stdout, errOut: os.Stderr, tty: tty,
+	e := &env{ctx: ctx, in: os.Stdin, out: os.Stdout, errOut: os.Stderr, tty: tty, errTTY: isTerminal(os.Stderr),
 		colour: isTerminal(os.Stdout) && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb"}
 	return e.run(args, version)
 }
@@ -102,7 +106,9 @@ func (e *env) run(args []string, version string) int {
 	if err != nil {
 		fmt.Fprintf(e.errOut, "glossa: cannot read the settings, using the defaults: %v\n", err)
 	}
-	e.app, e.first = app.App{Config: cfg}, !exists
+	e.version = version
+	e.app, e.first = app.App{Config: cfg, Version: version}, !exists
+	update.Tidy()
 
 	if len(args) == 0 {
 		if e.tty {
@@ -157,6 +163,8 @@ func (e *env) run(args []string, version string) int {
 		fmt.Fprintf(e.errOut, "glossa %s: %v. Run: glossa help %s\n", c.name, err, c.name)
 		return Usage
 	}
+	notice := e.lookForUpdate(c.name)
+	defer notice()
 	err = action(e, rest)
 	var usage usageError
 	var code exit
@@ -171,6 +179,28 @@ func (e *env) run(args []string, version string) int {
 	}
 	fmt.Fprintf(e.errOut, "%s %v\n", e.red("glossa:"), err)
 	return Failure
+}
+
+// lookForUpdate asks, alongside the command, whether a newer release is out. The function it
+// returns says so on stderr once the command is done. Only a person at a terminal is told, and
+// the screens have their own notice.
+func (e *env) lookForUpdate(command string) func() {
+	screens := command == "open" || command == "setup" || command == "review"
+	if screens || command == "update" || !e.tty || !e.errTTY || !update.Released(e.version) || !update.Allowed(e.app.Config.UpdateCheck) {
+		return func() {}
+	}
+	found := make(chan string, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(e.ctx, 2*time.Second)
+		defer cancel()
+		found <- update.GitHub.Check(ctx, e.app.UpdateCache(), time.Now())
+	}()
+	return func() {
+		if latest := <-found; update.Newer(latest, e.version) {
+			fmt.Fprintf(e.errOut, "\n%s\n", e.dim(fmt.Sprintf("glossa %s is out, you have %s. Update with: glossa update",
+				strings.TrimPrefix(latest, "v"), strings.TrimPrefix(e.version, "v"))))
+		}
+	}
 }
 
 func find(name string) (command, bool) {

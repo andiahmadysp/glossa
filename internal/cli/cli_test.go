@@ -6,11 +6,14 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/andiahmadysp/glossa/internal/testbook"
+	"github.com/andiahmadysp/glossa/internal/update"
 )
 
 type result struct {
@@ -136,4 +139,56 @@ func TestOldFlagsStillWork(t *testing.T) {
 	want(t, glossa("", "run", "walden", "--engine", "demo", "--timeout", "600", "--limit", "1"), OK)
 	want(t, glossa("", "run", "--timeout", "soon"), Usage)
 	want(t, glossa("", "help", "next"), OK, "-b, --book BOOK")
+}
+
+// releasePage stands in for the project's releases, with tag as the newest.
+func releasePage(t *testing.T, tag string) {
+	t.Helper()
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/releases/latest" {
+			http.Redirect(w, r, "/releases/tag/"+tag, http.StatusFound)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	was := update.GitHub
+	update.GitHub = update.Source{Base: s.URL, Exe: filepath.Join(t.TempDir(), "glossa")} // never the test binary
+	t.Cleanup(func() { s.Close(); update.GitHub = was })
+}
+
+func TestUpdate(t *testing.T) {
+	setup(t)
+	releasePage(t, "v0.2.0")
+	run := func(version string, terminal bool, args ...string) result {
+		var out, errOut bytes.Buffer
+		e := &env{ctx: context.Background(), in: strings.NewReader(""), out: &out, errOut: &errOut, tty: terminal, errTTY: terminal}
+		code := e.run(args, version)
+		return result{code, out.String(), errOut.String()}
+	}
+	for _, name := range []string{"CI", "NO_UPDATE_NOTIFIER", "GLOSSA_NO_UPDATE_NOTIFIER"} {
+		t.Setenv(name, "")
+	}
+	want(t, run("0.1.0", false, "update", "--check"), OK, "0.2.0 is out", "you have 0.1.0", "glossa update")
+	want(t, run("0.2.0", false, "update"), OK, "newest")
+	want(t, run("dev", false, "update"), Failure, "built from source")
+	want(t, run("0.1.0", false, "update"), Failure, "checksums.txt") // announced but nothing to download
+
+	// the notice: only for a person at a terminal, on stderr, and it can be turned off
+	r := run("0.1.0", true, "list")
+	if !strings.Contains(r.errOut, "0.2.0 is out") || strings.Contains(r.out, "0.2.0") {
+		t.Errorf("no notice: %+v", r)
+	}
+	quiet := func(why string, r result) {
+		if strings.Contains(r.out+r.errOut, "is out") {
+			t.Errorf("%s: %+v", why, r)
+		}
+	}
+	quiet("a pipe", run("0.1.0", false, "list"))
+	quiet("up to date", run("0.2.0", true, "list"))
+	quiet("from source", run("dev", true, "list"))
+	t.Setenv("CI", "true")
+	quiet("in CI", run("0.1.0", true, "list"))
+	t.Setenv("CI", "")
+	want(t, run("0.1.0", false, "config", "set", "update_check", "off"), OK)
+	quiet("turned off", run("0.1.0", true, "list"))
 }

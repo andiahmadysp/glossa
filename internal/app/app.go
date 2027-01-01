@@ -25,7 +25,13 @@ import (
 )
 
 // App is the settings and the library they point at.
-type App struct{ Config config.Config }
+type App struct {
+	Config  config.Config
+	Version string // of the running program, for the screens
+}
+
+// UpdateCache remembers the last look for a new version, beside the settings.
+func (a App) UpdateCache() string { return filepath.Join(filepath.Dir(config.Path()), "update.json") }
 
 // Library of books.
 func (a App) Library() book.Library { return book.Library{Home: a.Config.LibraryDir()} }

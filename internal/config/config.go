@@ -42,12 +42,14 @@ type Config struct {
 	SectionSize int    `json:"section_size"`
 	OpenAfter   bool   `json:"open_after_build"`
 	Library     string `json:"library"`
+	UpdateCheck bool   `json:"update_check"`
 }
 
 // Default settings.
 func Default() Config {
 	return Config{Engine: "claude", Language: SystemLanguage(), Words: "all", Meanings: "both", Underline: "dotted", Sentences: true, Recaps: "after",
-		Names: true, WordList: "off", Layout: "original", Repeats: "all", Parallel: 3, Retries: 2, Timeout: 600, StopAt: 95, SectionSize: 3000}
+		Names: true, WordList: "off", Layout: "original", Repeats: "all", Parallel: 3, Retries: 2, Timeout: 600, StopAt: 95, SectionSize: 3000,
+		UpdateCheck: true}
 }
 
 // SystemLanguage guesses the reader's language from the locale, falling back to Indonesian,
@@ -325,6 +327,9 @@ var Settings = []Setting{
 		Kind: Int, Min: 0, Max: 5, get: func(c *Config) any { return &c.Retries }},
 	{Key: "timeout", Group: "Running", Label: "Timeout in seconds", Help: "Give up on one section after this long.",
 		Kind: Int, Min: 60, Max: 3600, get: func(c *Config) any { return &c.Timeout }},
+	{Key: "update_check", Group: "Running", Label: "Check for new versions", Kind: Bool,
+		Help: "Asks github.com once a day which version is newest. Nothing about you or your books is sent.",
+		get:  func(c *Config) any { return &c.UpdateCheck }},
 
 	{Key: "layout", Group: "Books", Label: "Book layout", Help: "Keep the original file with its cover, pictures and style, or build a plain one from the text.",
 		Options: fixed(Option{"original", "Original", "cover, pictures and metadata stay"}, Option{"clean", "Clean", "text only, one quiet style"}),

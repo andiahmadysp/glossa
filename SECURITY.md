@@ -17,4 +17,7 @@ public issue. Say what you did, what happened, and which version (`glossa versio
   temporary folder, but other tools may still have abilities of their own. Only process files from sources you trust,
   especially with a custom engine.
 - **Replies are data.** They are read as JSON and written into the book; nothing in them is run.
+- **Updates come from this repository's releases, over HTTPS.** `glossa update` compares the download
+  with the checksum file of the same release. That catches a damaged download, not a release made by
+  someone who took over the repository.
 - glossa stores no credentials.

@@ -38,6 +38,7 @@ type Model struct {
 	height int
 	stack  []screen
 	job    *job
+	news   news
 	inline bool // `glossa run`: draw in the scrollback and quit when finished
 
 	note    string
@@ -151,6 +152,18 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case eventMsg:
 		return m, m.handleEvent(msg)
+	case latestMsg:
+		m.news.looking, m.news.err = false, msg.err
+		if msg.tag != "" {
+			m.news.latest = msg.tag
+		}
+		return m, nil
+	case installedMsg:
+		m.news.installing, m.news.err = false, msg.err
+		if msg.err == nil {
+			m.news.installed = msg.tag
+		}
+		return m, nil
 	case tea.KeyPressMsg:
 		return m, m.key(msg)
 	}
@@ -286,7 +299,7 @@ const (
 func Run(ctx context.Context, a app.App, at int, b *book.Book, firstRun bool) error {
 	m := newModel(a)
 	m.stack = []screen{&library{}}
-	m.start = append(m.start, m.focusTop())
+	m.start = append(m.start, m.focusTop(), m.lookForUpdate())
 	switch {
 	case at == AtSetup || firstRun:
 		m.start = append(m.start, m.push(newSetup(m)))

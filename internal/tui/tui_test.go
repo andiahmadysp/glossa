@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -18,6 +20,7 @@ import (
 	"github.com/andiahmadysp/glossa/internal/config"
 	"github.com/andiahmadysp/glossa/internal/run"
 	"github.com/andiahmadysp/glossa/internal/testbook"
+	"github.com/andiahmadysp/glossa/internal/update"
 )
 
 func key(s string) tea.KeyPressMsg {
@@ -400,4 +403,57 @@ func TestReadingOptionsFromTheBook(t *testing.T) {
 	}
 	keys(t, m, "esc")
 	shows(t, m, "Reading options")
+}
+
+// A newer release is mentioned on the library, and can be installed from there.
+func TestUpdateNotice(t *testing.T) {
+	m, _ := newTest(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/releases/latest" {
+			http.Redirect(w, r, "/releases/tag/v0.2.0", http.StatusFound)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	was := update.GitHub
+	update.GitHub = update.Source{Base: server.URL, Exe: filepath.Join(t.TempDir(), "glossa")}
+	t.Cleanup(func() { server.Close(); update.GitHub = was })
+	for _, name := range []string{"CI", "NO_UPDATE_NOTIFIER", "GLOSSA_NO_UPDATE_NOTIFIER"} {
+		t.Setenv(name, "")
+	}
+	// run delivers the message a command produces, as the program would
+	run := func(msg tea.Msg) {
+		t.Helper()
+		if _, cmd := m.Update(msg); cmd != nil {
+			m.Update(cmd())
+		}
+	}
+
+	m.app.Version = "dev"
+	if m.lookForUpdate() != nil {
+		t.Fatal("a build from source is not checked")
+	}
+	m.app.Version = "0.1.0"
+	m.Update(m.lookForUpdate()())
+	everySize(t, m)
+	shows(t, m, "glossa 0.2.0 is out. Press u to update.")
+
+	run(key("u"))
+	everySize(t, m)
+	shows(t, m, "Update glossa", "You have 0.1.0", "0.2.0 is out", "enter")
+	run(key("enter"))
+	everySize(t, m)
+	shows(t, m, "checksums.txt") // the stand-in has no files: the failure is said, nothing breaks
+
+	m.Update(installedMsg{tag: "v0.2.0"})
+	shows(t, m, "Updated to 0.2.0", "start glossa again")
+	keys(t, m, "esc")
+	if strings.Contains(view(m), "Press u to update") {
+		t.Errorf("already updated:\n%s", view(m))
+	}
+
+	m.app.Config.UpdateCheck = false
+	if m.lookForUpdate() != nil {
+		t.Error("turned off")
+	}
 }

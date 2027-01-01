@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -22,6 +23,7 @@ import (
 	"github.com/andiahmadysp/glossa/internal/prompt"
 	"github.com/andiahmadysp/glossa/internal/run"
 	"github.com/andiahmadysp/glossa/internal/tui"
+	"github.com/andiahmadysp/glossa/internal/update"
 )
 
 var commands []command
@@ -48,6 +50,7 @@ func init() {
 		{name: "remove", args: "BOOK", about: "delete a book and everything made for it", flags: removeCmd},
 		{name: "config", args: "[list|get KEY|set KEY VALUE|path|reset]", about: "read and change settings", example: "glossa config set language es", flags: configCmd},
 		{name: "doctor", about: "check that everything is ready", flags: doctorCmd},
+		{name: "update", about: "get the newest glossa", example: "glossa update --check", flags: updateCmd},
 		{name: "install-skill", about: "install the Claude Code skill", flags: skillCmd},
 		{name: "home", about: "print the library folder", flags: homeCmd},
 	}
@@ -968,4 +971,37 @@ func count(n int, noun string) string {
 		noun += "s"
 	}
 	return fmt.Sprintf("%d %s", n, noun)
+}
+
+func updateCmd(f *flag.FlagSet) func(*env, []string) error {
+	check := f.Bool("check", false, "only say whether there is a newer version")
+	return func(e *env, args []string) error {
+		if len(args) > 0 {
+			return usageError{"takes no arguments"}
+		}
+		if !update.Released(e.version) {
+			return errors.New("this glossa was built from source (" + e.version + "). Update it with git pull and go build, " +
+				"or: go install github.com/andiahmadysp/glossa@latest")
+		}
+		ctx, cancel := context.WithTimeout(e.ctx, 5*time.Minute)
+		defer cancel()
+		latest, err := update.GitHub.Latest(ctx)
+		if err != nil {
+			return fmt.Errorf("cannot look for a new version: %w", err)
+		}
+		have, newest := strings.TrimPrefix(e.version, "v"), strings.TrimPrefix(latest, "v")
+		switch {
+		case !update.Newer(latest, e.version):
+			e.printf("glossa %s is the newest version.\n", have)
+		case *check:
+			e.printf("glossa %s is out, you have %s. Update with: glossa update\n", newest, have)
+		default:
+			e.printf("Downloading glossa %s...\n", newest)
+			if err := update.GitHub.Install(ctx, latest); err != nil {
+				return err
+			}
+			e.printf("Updated from %s to %s.\n", have, newest)
+		}
+		return nil
+	}
 }

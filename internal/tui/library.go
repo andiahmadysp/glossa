@@ -59,6 +59,10 @@ func (l *library) update(m *Model, msg tea.Msg) tea.Cmd {
 			return m.push(newAdd(""))
 		case "s":
 			return m.push(&settings{})
+		case "u":
+			if m.updatable() {
+				return m.push(&updateScreen{})
+			}
 		case "q", "esc":
 			return m.leave()
 		}
@@ -66,11 +70,15 @@ func (l *library) update(m *Model, msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-func (l *library) hints(*Model) []hint {
+func (l *library) hints(m *Model) []hint {
+	list := []hint{{"enter", "open"}, {"a", "add a book"}, {"s", "settings"}, {"/", "commands"}, {"?", "keys"}, {"q", "quit"}}
 	if len(l.books) == 0 {
-		return []hint{{"a", "add a book"}, {"s", "settings"}, {"?", "keys"}, {"q", "quit"}}
+		list = []hint{{"a", "add a book"}, {"s", "settings"}, {"?", "keys"}, {"q", "quit"}}
 	}
-	return []hint{{"enter", "open"}, {"a", "add a book"}, {"s", "settings"}, {"/", "commands"}, {"?", "keys"}, {"q", "quit"}}
+	if m.updatable() {
+		list = slices.Insert(list, len(list)-2, hint{"u", "update"})
+	}
+	return list
 }
 
 func cellsOf(s book.Summary) []cell {
@@ -99,7 +107,14 @@ func (l *library) view(m *Model, width, height int) string {
 	titleWidth := max(12, min(longest, width*2/5))
 	const statusWidth = 16
 	edgeWidth := max(0, width-titleWidth-statusWidth-6)
-	start, end := window(len(l.books), l.cursor, height-len(out)-len(l.errs))
+	var notice []string
+	if m.updatable() {
+		notice = []string{""}
+		for _, line := range wrap("glossa "+plain(m.news.latest)+" is out. Press u to update.", width) {
+			notice = append(notice, dim.Render(line))
+		}
+	}
+	start, end := window(len(l.books), l.cursor, height-len(out)-len(l.errs)-len(notice))
 	for i := start; i < end; i++ {
 		s := l.books[i]
 		p := s.Progress()
@@ -127,5 +142,5 @@ func (l *library) view(m *Model, width, height int) string {
 	for _, err := range l.errs {
 		out = append(out, bad.Render(fit("cannot read "+err.Error(), width)))
 	}
-	return strings.Join(out, "\n")
+	return strings.Join(append(out, notice...), "\n")
 }

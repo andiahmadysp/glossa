@@ -20,6 +20,7 @@ func newPalette() *picker {
 		{value: "known", label: "Known words", note: "words never to mark"},
 		{value: "doctor", label: "Check my tools", note: "is everything ready"},
 		{value: "setup", label: "Run setup again"},
+		{value: "update", label: "Update glossa", note: "look for a newer version"},
 		{value: "run", label: "Watch the run", note: "the sections being processed"},
 		{value: "quit", label: "Quit"},
 	}
@@ -41,6 +42,8 @@ func newPalette() *picker {
 			return m.push(&doctor{})
 		case "setup":
 			return m.push(newSetup(m))
+		case "update":
+			return m.push(&updateScreen{})
 		case "run":
 			if m.job == nil {
 				return m.say("Nothing has been run yet")
