@@ -211,6 +211,8 @@ func (s Setting) Show(c Config) string {
 		}
 	}
 	switch {
+	case s.Key == "stop_at":
+		return v + "%"
 	case v != "":
 		return v
 	case s.Key == "model":

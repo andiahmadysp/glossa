@@ -596,3 +596,9 @@ func TestPaletteHasNoRunBeforeOne(t *testing.T) {
 		t.Fatal(view(m))
 	}
 }
+
+func TestSettingsShowUnits(t *testing.T) {
+	m, _ := newTest(t)
+	keys(t, m, "s", "u", "s", "a", "g", "e")
+	shows(t, m, "Stop at usage", "95%")
+}
