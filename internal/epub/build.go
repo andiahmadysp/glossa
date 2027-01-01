@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -257,10 +258,19 @@ func recapBlock(c classes, before bool, recap, lang string) string {
 	return `<section class="` + class + `"` + inLang(lang) + `><p class="` + c.label + `">` + title + `</p>` + paragraphs(recap, "") + `</section>`
 }
 
-// recapTap is the line that opens a recap and the popup holding it.
-func recapTap(c classes, id, recap, lang string) (link, popup string) {
-	return `<p class="` + c.tap + `"><a epub:type="noteref" href="#` + id + `">Recap</a></p>`,
-		footnote(c, id, "Recap", paragraphs(recap, inLang(lang)))
+// href writes a relative path the way a link holds it: file names may have spaces in them.
+func href(name string) string { return (&url.URL{Path: name}).String() }
+
+// recapLink ends a section whose recap is kept out of sight until asked for.
+func recapLink(c classes, id, page string) string {
+	return `<p class="` + c.tap + `" id="` + id + `"><a href="` + attr(href(page)) + `">Recap ›</a></p>`
+}
+
+// recapPage is what the link opens: an ordinary page, so that a long recap can be paged through in
+// any reading app, with the way back to the section it belongs to.
+func recapPage(c classes, recap, lang, label, page, id string) string {
+	back := `<p class="` + c.tap + `"><a href="` + attr(href(page)+"#"+id) + `">‹ Back to ` + esc(label) + `</a></p>`
+	return back + recapBlock(c, false, recap, lang) + back
 }
 
 // underlines restyles the links on words and names, whose classes differ per layout.
@@ -291,6 +301,7 @@ type plan struct {
 	all      []book.Sentence
 	state    book.State
 
+	taps      []tapped // recaps behind a link, in the original layout
 	everUsed  map[string]bool
 	namesSeen map[string]bool
 	stats     Stats
@@ -487,6 +498,7 @@ func (p *plan) rebuild() ([]byte, error) {
 		`</p><p class="sub">Annotated edition</p></section>`
 	files = append(files, file{"title.xhtml", xhtml(meta.Title, title)})
 
+	var taps []file // recap pages, outside the reading order
 	for i, sec := range sections {
 		m, refs, shown := p.marksFor(i)
 		parts := []string{"<h1>" + esc(sec.Label) + "</h1>"}
@@ -513,8 +525,10 @@ func (p *plan) rebuild() ([]byte, error) {
 			parts = append(parts, recapBlock(c, false, recap, lang))
 			p.stats.Recaps++
 		case o.Recaps == RecapsTap:
-			link, popup := recapTap(c, "recap-"+sec.ID, recap, lang)
-			parts = append(parts, link, popup)
+			name := "recap-" + sec.ID
+			parts = append(parts, recapLink(c, "back-"+sec.ID, name+".xhtml"))
+			taps = append(taps, file{name, xhtml(meta.Title+", Recap",
+				recapPage(c, recap, lang, sec.Label, sec.ID+".xhtml", "back-"+sec.ID))})
 			p.stats.Recaps++
 		}
 		used := p.used(m)
@@ -601,6 +615,13 @@ func (p *plan) rebuild() ([]byte, error) {
 	}
 	manifest = append(manifest, `<item id="about" href="about.xhtml" media-type="application/xhtml+xml"/>`)
 	spine = append(spine, `<itemref idref="about"/>`)
+	// newest first, so turning the page from a recap only goes back in the story
+	for i := len(taps) - 1; i >= 0; i-- {
+		t := taps[i]
+		files = append(files, file{t.name + ".xhtml", t.body})
+		manifest = append(manifest, `<item id="`+t.name+`" href="`+t.name+`.xhtml" media-type="application/xhtml+xml"/>`)
+		spine = append(spine, `<itemref idref="`+t.name+`" linear="no"/>`)
+	}
 	creator := ""
 	if meta.Author != "" {
 		creator = `<dc:creator>` + esc(meta.Author) + `</dc:creator>`

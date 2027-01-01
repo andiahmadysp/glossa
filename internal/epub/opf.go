@@ -324,6 +324,7 @@ type change struct {
 	coverID       string
 	add           []item
 	spine         []string
+	aside         []string        // appended to the spine outside the reading order
 	svg           map[string]bool // documents holding inline SVG, which EPUB 3 must be told
 	switched      map[string]bool // and the ones holding epub:switch
 	modified      time.Time
@@ -475,6 +476,9 @@ func (p *opfFile) rewrite(c change) string {
 	var refs strings.Builder
 	for _, id := range c.spine {
 		refs.WriteString("<" + p.prefix + `itemref idref="` + id + `"/>`)
+	}
+	for _, id := range c.aside {
+		refs.WriteString("<" + p.prefix + `itemref idref="` + id + `" linear="no"/>`)
 	}
 	insert(spine.close, refs.String())
 	return apply(p.doc, edits)

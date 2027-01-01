@@ -275,7 +275,7 @@ var Settings = []Setting{
 		Kind: Bool, get: func(c *Config) any { return &c.Sentences }},
 	{Key: "recaps", Group: "Reading", Label: "Recaps", Help: "Where the short summary of a section goes.",
 		Options: fixed(Option{"after", "After each section", ""}, Option{"before", "Before the next section", "shown as \"Previously\""},
-			Option{"tap", "When tapped", "a Recap link ends each section"},
+			Option{"tap", "When tapped", "a link at the end of a section opens it"},
 			Option{"off", "None", "no recap is written, which costs less"}),
 		get: func(c *Config) any { return &c.Recaps }},
 	{Key: "names", Group: "Reading", Label: "Name reminders", Help: "Tap a name to see who it is, with no spoilers.",

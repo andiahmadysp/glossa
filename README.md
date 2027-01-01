@@ -90,7 +90,7 @@ what you switch off disappears from the page, with no new AI calls.
 | If you want | Set |
 |---|---|
 | only word help | `names off`, `sentences off`, `recaps off` |
-| recaps out of sight until you ask | `recaps tap` |
+| recaps out of sight until you ask | `recaps tap`: a Recap link opens each on its own page, with a link back |
 | a clean page, everything still tappable | `underline none` (or `faint`) |
 | to stay in English | `meanings english` |
 | fewer marks | `words advanced` or `words rare`, and `repeats first` |
@@ -264,7 +264,6 @@ Everything is plain text you can read and edit. One folder per book:
 - Recaps and meanings are written by AI and nobody reviews them. Treat them as help, not authority.
 - Popups use the EPUB 3 footnote standard and the design targets Apple Books. Built files pass
   epubcheck; other reading apps may show the notes differently.
-- A recap behind a tap (`recaps tap`) is a long popup, and some reading apps may not scroll it.
 - An original EPUB with invalid markup stays invalid; `epubcheck` may report its problems. `--clean`
   builds a file that does not depend on it.
 - Protected (DRM) files are not supported. Only process books you have the right to use, and do not

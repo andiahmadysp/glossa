@@ -256,20 +256,38 @@ func TestReadingChoicesInTheOriginal(t *testing.T) {
 	a := testApp(t)
 	path, _ := awkward(t)
 	b := annotated(t, a, path)
+	st, _ := b.State()
+	st.Entry("s002").Status = book.Done
+	if err := b.SaveState(st); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.SaveRecap("s002", "Rekap dua."); err != nil {
+		t.Fatal(err)
+	}
 	a.Config.Recaps, a.Config.Underline = "tap", "none"
 	built, err := a.Build(b, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	files := unzip(t, built.Path)
-	one := files["OPS/one.xhtml"]
+	one, page := files["OPS/one.xhtml"], files["OPS/glossa-recap-s001.xhtml"]
 	wellFormed(t, "one", one)
-	for _, want := range []string{`<a epub:type="noteref" href="#glossa-recap-s001">Recap</a>`, `id="glossa-recap-s001"`} {
+	wellFormed(t, "recap", page)
+	for _, want := range []string{`<a href="glossa-recap-s001.xhtml">Recap ›</a>`, `id="glossa-back-s001"`} {
 		if strings.Count(one, want) != 1 {
 			t.Errorf("want one %q:\n%s", want, one)
 		}
 	}
-	if built.Recaps != 1 || strings.Contains(one, `<section class="glossa-recap`) {
+	for _, want := range []string{"Mira melihat", `href="one.xhtml#glossa-back-s001"`, `href="glossa.css"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("recap page lacks %q:\n%s", want, page)
+		}
+	}
+	// outside the reading order and newest first, so turning the page never gives away later events
+	if want := `<itemref idref="glossa-recap-s002" linear="no"/><itemref idref="glossa-recap-s001" linear="no"/>`; !strings.Contains(files["OPS/book.opf"], want) {
+		t.Errorf("reading order:\n%s", files["OPS/book.opf"])
+	}
+	if built.Recaps != 2 || strings.Contains(one, `<section class="glossa-recap`) || strings.Contains(one, "Mira melihat") {
 		t.Errorf("the recap must only open on tap: %+v", built)
 	}
 	if !strings.Contains(files["OPS/glossa.css"], "a.glossa-w, a.glossa-n { border-bottom: none; }") {
@@ -420,5 +438,34 @@ func TestBookWithoutPicturesGetsADrawnCover(t *testing.T) {
 	files := unzip(t, built.Path)
 	if !strings.HasPrefix(files["OPS/glossa-cover.png"], "\x89PNG") || !strings.Contains(files["OPS/book.opf"], `properties="cover-image"`) {
 		t.Errorf("no cover:\n%s", files["OPS/book.opf"])
+	}
+}
+
+// Real books have spaces in file and folder names; the links to and from a recap page must survive.
+func TestRecapPageBesideASpacedName(t *testing.T) {
+	a := testApp(t)
+	page := `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body>` +
+		`<h1>Chapter 1</h1><p>The old lintel held. ` + testbook.Words(200) + `</p></body></html>`
+	path := testbook.Zip(t, [2]string{"META-INF/container.xml", `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">` +
+		`<rootfiles><rootfile full-path="OPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`},
+		[2]string{"OPS/book.opf", `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="u">` +
+			`<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="u">x</dc:identifier><dc:title>Spaced</dc:title><dc:language>en</dc:language></metadata>` +
+			`<manifest><item id="a" href="Main%20Text/ch%20one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>`},
+		[2]string{"OPS/Main Text/ch one.xhtml", page})
+	b := annotated(t, a, path)
+	a.Config.Recaps = "tap"
+	built, err := a.Build(b, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := unzip(t, built.Path)
+	for name, want := range map[string]string{
+		"OPS/Main Text/ch one.xhtml":            `<a href="glossa-recap-s001.xhtml">`,
+		"OPS/Main Text/glossa-recap-s001.xhtml": `href="ch%20one.xhtml#glossa-back-s001"`,
+		"OPS/book.opf":                          `href="Main%20Text/glossa-recap-s001.xhtml"`,
+	} {
+		if !strings.Contains(files[name], want) {
+			t.Errorf("%s lacks %q:\n%s", name, want, files[name])
+		}
 	}
 }

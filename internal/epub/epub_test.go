@@ -189,13 +189,17 @@ func TestReadingChoices(t *testing.T) {
 	_, files = build(Options{Underline: UnderlineFaint})
 	has(t, files["OEBPS/style.css"], "a.g { border-bottom-color:")
 
+	// behind a link, on an ordinary page: a popup that long cannot be scrolled everywhere
 	st, files = build(Options{Recaps: RecapsTap})
-	one := files["OEBPS/s001.xhtml"]
-	has(t, one, `<a epub:type="noteref" href="#recap-s001">Recap</a>`, `<aside epub:type="footnote" id="recap-s001">`, "Mira melihat ambang pintu.")
-	lacks(t, one, `<section class="recap`)
+	one, page := files["OEBPS/s001.xhtml"], files["OEBPS/recap-s001.xhtml"]
+	has(t, one, `<p class="tap" id="back-s001"><a href="recap-s001.xhtml">Recap ›</a></p>`)
+	lacks(t, one, `class="recap`, "Mira melihat ambang pintu.")
+	has(t, page, "Mira melihat ambang pintu.", `<a href="s001.xhtml#back-s001">‹ Back to One</a>`)
+	lacks(t, page, "noteref", "footnote")
+	has(t, files["OEBPS/content.opf"], `<itemref idref="about"/><itemref idref="recap-s001" linear="no"/></spine>`, `href="recap-s001.xhtml"`)
 	lacks(t, files["OEBPS/s002.xhtml"], "recap-s002") // no recap yet, so nothing to open
 	has(t, files["OEBPS/about.xhtml"], "Recap")
-	if st.Recaps != 1 {
+	if st.Recaps != 1 || files["OEBPS/recap-s002.xhtml"] != "" {
 		t.Errorf("%+v", st)
 	}
 }

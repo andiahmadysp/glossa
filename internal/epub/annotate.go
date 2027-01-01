@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -289,10 +290,8 @@ func (p *plan) annotate() ([]byte, error) {
 			add(last.Loc.Doc, end, recapBlock(c, false, recap, p.lang))
 			p.stats.Recaps++
 		case p.o.Recaps == RecapsTap:
-			link, popup := recapTap(c, "glossa-recap-"+sec.ID, recap, p.lang)
-			add(last.Loc.Doc, end, link)
-			pg := at(last.Loc.Doc)
-			pg.asides = append(pg.asides, popup)
+			add(last.Loc.Doc, end, recapLink(c, "glossa-back-"+sec.ID, recapName(sec.ID)+".xhtml"))
+			p.taps = append(p.taps, tapped{sec.ID, sec.Label, last.Loc.Doc, recap})
 			p.stats.Recaps++
 		}
 		if p.o.WordList == ListSection && len(used) > 0 {
@@ -310,6 +309,11 @@ var (
 	htmlTagRe = regexp.MustCompile(`<html\b[^>]*>`)
 	headRe    = regexp.MustCompile(`<head\s*/>`)
 )
+
+// tapped is a recap that gets a page of its own, next to the document that links to it.
+type tapped struct{ section, label, doc, recap string }
+
+func recapName(section string) string { return "glossa-recap-" + section }
 
 // decorate adds to an annotated document what its notes need: the epub namespace, the style
 // sheet and the popups.
@@ -380,18 +384,27 @@ func (p *plan) repack(docs map[string]string, pages map[string]*page, source imp
 	}
 	extra := []file{{pkg.path("glossa.css"), addedCSS + underlines(p.o, "glossa-w", "glossa-n")}}
 	added := []item{{id: "glossa-css", href: "glossa.css", mime: "text/css"}}
-	var spine []string
-	addPage := func(id, name, title, body string) {
-		doc := decorate(xhtml(title, body), "glossa.css", nil)
+	var spine, aside []string // read in order, and reached only by a link
+	addPage := func(id, full, title, body string) {
+		doc := decorate(xhtml(title, body), href(relative(full, pkg.path("glossa.css"))), nil)
 		doc = strings.Replace(doc, `<link rel="stylesheet" type="text/css" href="style.css"/>`, "", 1)
-		extra = append(extra, file{pkg.path(name), doc})
-		added = append(added, item{id: id, href: name, mime: "application/xhtml+xml"})
-		spine = append(spine, id)
+		extra = append(extra, file{full, doc})
+		added = append(added, item{id: id, href: href(relative(pkg.file, full)), mime: "application/xhtml+xml"})
 	}
 	if listed := p.listed(); listed != nil {
-		addPage("glossa-words", "glossa-words.xhtml", "Words", wordSection(originalClasses, listed, p.byKey, p.lang, p.o))
+		addPage("glossa-words", pkg.path("glossa-words.xhtml"), "Words", wordSection(originalClasses, listed, p.byKey, p.lang, p.o))
+		spine = append(spine, "glossa-words")
 	}
-	addPage("glossa-about", "glossa-about.xhtml", "About this edition", `<section>`+p.about()+`</section>`)
+	addPage("glossa-about", pkg.path("glossa-about.xhtml"), "About this edition", `<section>`+p.about()+`</section>`)
+	spine = append(spine, "glossa-about")
+	// newest first, so turning the page from a recap only goes back in the story
+	for i := len(p.taps) - 1; i >= 0; i-- {
+		t := p.taps[i]
+		name := recapName(t.section)
+		addPage(name, path.Join(path.Dir(t.doc), name+".xhtml"), p.meta.Title+", Recap",
+			recapPage(originalClasses, t.recap, p.lang, t.label, path.Base(t.doc), "glossa-back-"+t.section))
+		aside = append(aside, name)
+	}
 
 	// an EPUB 2 file becomes EPUB 3, which popups need
 	if pkg.old {
@@ -448,7 +461,7 @@ func (p *plan) repack(docs map[string]string, pages map[string]*page, source imp
 		}
 	}
 	changed[pkg.file] = pkg.rewrite(change{title: p.meta.Title, author: p.meta.Author, setAuthor: p.meta.AuthorSet,
-		coverID: coverID, add: added, spine: spine, svg: svg, switched: switched, modified: p.o.Now})
+		coverID: coverID, add: added, spine: spine, aside: aside, svg: svg, switched: switched, modified: p.o.Now})
 
 	var buf bytes.Buffer
 	out := zip.NewWriter(&buf)
