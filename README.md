@@ -75,7 +75,7 @@ You also need one AI command line tool, installed and signed in:
 | `copilot` | GitHub Copilot CLI | works (tried on one section) |
 | `gemini` | Gemini CLI | not verified; personal Google accounts could not sign in when last tried |
 | `codex` | OpenAI Codex CLI | not verified |
-| `ollama` | local models | not verified; needs a model name, nothing leaves your computer |
+| `ollama` | local models | works (tried with a very small model); needs a model name, nothing leaves your computer |
 | `custom` | any command that reads a prompt on stdin | you decide |
 
 `glossa doctor` checks the setup. `glossa doctor --test` makes one small real call.

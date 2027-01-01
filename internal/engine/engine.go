@@ -106,7 +106,7 @@ var All = []Info{
 		Install: "https://github.com/openai/codex"},
 	{Name: "gemini", Program: "gemini", Title: "Gemini CLI", Note: "Needs an API key or a business sign in.",
 		Install: "https://github.com/google-gemini/gemini-cli"},
-	{Name: "ollama", Program: "ollama", Title: "Ollama", Note: "Runs on this computer. Nothing leaves it. Pick a model.",
+	{Name: "ollama", Program: "ollama", Title: "Ollama", Note: "Runs on this computer. Nothing leaves it. Pick a model.", Verified: true,
 		Install: "https://ollama.com"},
 	{Name: "custom", Title: "Your own command", Note: "Reads the prompt on stdin, prints the reply."},
 }
