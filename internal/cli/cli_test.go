@@ -216,3 +216,28 @@ func TestDoctorFollowsTheEnvironment(t *testing.T) {
 	t.Setenv("GLOSSA_ENGINE_CMD", "cat")
 	want(t, glossa("", "doctor"), OK, "Your own command")
 }
+
+// fourChapters adds a book of four sections to a fresh library.
+func fourChapters(t *testing.T) func(stdin string, args ...string) result {
+	t.Helper()
+	glossa := setup(t)
+	want(t, glossa("", "add", testbook.EPUB(t, "Walden", "Thoreau", nil, testbook.Chapter(1, 600), testbook.Chapter(2, 600),
+		testbook.Chapter(3, 600), testbook.Chapter(4, 600))), OK)
+	return glossa
+}
+
+func TestBuildWarnsAboutMissingRecaps(t *testing.T) {
+	glossa := fourChapters(t)
+	want(t, glossa("", "run", "--engine", "demo", "--limit", "3"), OK)
+	want(t, glossa("", "build"), OK, "Some sections have no recap yet.")
+	want(t, glossa("", "run", "--engine", "demo"), OK)
+	if r := glossa("", "build"); strings.Contains(r.out, "no recap yet") {
+		t.Fatal(r.out)
+	}
+	// before the next section: the last recap is never shown, so it is not missed
+	want(t, glossa("", "config", "set", "recaps", "before"), OK)
+	want(t, glossa("", "redo", "s004"), OK)
+	if r := glossa("", "build"); strings.Contains(r.out, "no recap yet") {
+		t.Fatal(r.out)
+	}
+}

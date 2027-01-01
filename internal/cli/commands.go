@@ -457,7 +457,11 @@ func buildCmd(f *flag.FlagSet) func(*env, []string) error {
 		e.printf("Built %s\n", st.Path)
 		e.printf("%s\n", e.dim(fmt.Sprintf("%s, %s, %s marked, %s, %s", count(st.Sections, "section"),
 			count(st.Recaps, "recap"), count(st.Words, "word"), count(st.Sentences, "sentence"), count(st.Names, "name"))))
-		if e.app.Config.Recaps != epub.Off && st.Recaps < st.Sections-1 {
+		wanted := st.Sections
+		if e.app.Config.Recaps == epub.RecapsBefore {
+			wanted-- // the last one would open a section that does not exist
+		}
+		if e.app.Config.Recaps != epub.Off && st.Recaps < wanted {
 			e.printf("%s\n", e.yellow("Some sections have no recap yet."))
 		}
 		if st.Unplaced > 0 {
