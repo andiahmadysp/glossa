@@ -123,9 +123,16 @@ func TestAllSections(t *testing.T) {
 	if left, _ := run.Pending(b, false, 0); len(left) != 0 {
 		t.Fatal(left)
 	}
-	// later sections see what happened earlier; in parallel, whichever had finished by then
-	if last := s.calls[len(s.calls)-1].Prompt; !strings.Contains(last, "] Gist.") {
-		t.Fatal("no story so far in the last packet")
+	// later sections see what happened earlier. Only the two that start together have nothing to see.
+	// s.calls is in the order the goroutines ran, which is not the order of the sections.
+	blind := 0
+	for _, call := range s.calls {
+		if !strings.Contains(call.Prompt, "] Gist.") {
+			blind++
+		}
+	}
+	if blind != 2 {
+		t.Fatalf("%d packets without the story so far, want the first two", blind)
 	}
 }
 
