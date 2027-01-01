@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.3
+
+- Enter on a finished book builds it. Adding the original EPUB was the first choice on books from an
+  older glossa; it is now called "Use the original EPUB" and sits lower in the list.
+- Building and exporting end on their own screen, with the file's place and buttons to open it or
+  show its folder. `build --show` does the latter.
+- Building no longer asks for the original EPUB every time.
+- Clean layout: the parts of a long chapter read as one chapter, with one heading and one entry in
+  the contents, and chapter titles written as lines in capitals are set as headings.
+- A WebP cover is turned into a JPEG, which reading apps show.
+- Importing an EPUB whose words are note links, as annotated editions have, no longer drops the words.
+- Messages are easier to see, and the command list offers "Watch the run" only when there is one.
+
 ## 0.1.2
 
 - A Project Gutenberg TXT keeps its title and author, and old Windows-1252 and UTF-16 files are read

@@ -149,7 +149,7 @@ glossa build walden --open         # write the EPUB and open it
 | `run [BOOK]` | process pending sections (`--limit`, `--wait`, `--plain`, `--engine`, `--model`) |
 | `review [BOOK]` | read and correct recaps and words |
 | `gloss [BOOK]` | mark words again, recaps untouched |
-| `build [BOOK]` | write the EPUB (`--validate` runs epubcheck, `--clean` builds from the text only) |
+| `build [BOOK]` | write the EPUB (`--validate` runs epubcheck, `--clean` builds from the text only, `--show` opens its folder) |
 | `attach [BOOK] FILE.epub` | keep the original with a book that was added without it |
 | `cover [BOOK] FILE` | set the cover from a picture or an EPUB |
 | `export [BOOK]` | marked words as Anki cards, each with its sentence |
@@ -170,7 +170,8 @@ From an EPUB, glossa keeps a copy of the file in the book folder and writes its 
 that copy. Nothing of yours is removed or restyled. Older EPUB 2 files are saved as EPUB 3, which the
 popups need; markup that only EPUB 2 allows, such as empty fields, is dropped on the way.
 
-From a TXT file, or with `--clean`, it builds a plain book with one quiet style. A book with no cover
+From a TXT file, or with `--clean`, it builds a plain book with one quiet style. Chapter titles are
+set as headings, also when the text only writes them as short lines in capitals. A book with no cover
 picture gets a simple drawn one. A Project Gutenberg text keeps its title and author, and older files
 in UTF-16 or Windows-1252 are read as they are.
 
