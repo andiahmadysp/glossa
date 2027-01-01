@@ -124,7 +124,7 @@ func (l Library) Known() map[string]bool {
 func (l Library) SetKnown(known bool, words ...string) (int, error) {
 	m := l.Known()
 	changed := 0
-	for _, w := range words {
+	for _, w := range strings.Split(strings.Join(words, ","), ",") { // a word or phrase never has one
 		w = strings.ToLower(strings.TrimSpace(w))
 		if w == "" || m[w] == known {
 			continue

@@ -457,3 +457,12 @@ func TestUpdateNotice(t *testing.T) {
 		t.Error("turned off")
 	}
 }
+
+func TestKnownWordsMayBeSeparatedByCommas(t *testing.T) {
+	m, _ := newTest(t)
+	m.push(&knownScreen{})
+	keys(t, m, "a")
+	send(t, m, tea.PasteMsg{Content: "lintel, sojourner,conjecture"})
+	keys(t, m, "enter")
+	shows(t, m, "Added 3 words")
+}
