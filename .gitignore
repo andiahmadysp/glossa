@@ -1,0 +1,14 @@
+/glossa
+/glossa.exe
+/dist/
+
+# Books and everything made from them are never committed.
+*.epub
+*.mobi
+*.azw3
+*.pdf
+/library/
+/books/
+
+.DS_Store
+*.tmp
