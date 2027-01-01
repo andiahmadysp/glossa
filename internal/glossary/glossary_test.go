@@ -154,3 +154,15 @@ func TestParseDropsControlCharacters(t *testing.T) {
 		t.Fatalf("%s", got)
 	}
 }
+
+func TestMatcherAfterAQuote(t *testing.T) {
+	m := NewMatcher(map[string]string{"lintel": "lintel", "clock": "clock"})
+	var got []string
+	r := []rune("'Lintel,' he said. The o'clock bell. ‘Clock’ too.")
+	for _, f := range m.Find(r) {
+		got = append(got, string(r[f.Start:f.End]))
+	}
+	if fmt.Sprint(got) != "[Lintel Clock]" {
+		t.Fatalf("%v", got)
+	}
+}

@@ -62,10 +62,19 @@ type Match struct {
 	Key        string
 }
 
-// A form may not be glued to a letter, digit, apostrophe or hyphen before it, nor to a
-// letter, digit or hyphen after it ("Tom's" still matches "Tom").
-func openBefore(r rune) bool { return !text.IsWordRune(r) && r != '’' && r != '\'' && r != '-' }
-func openAfter(r rune) bool  { return !text.IsWordRune(r) && r != '-' }
+// A form may not be glued to a letter, digit or hyphen before it, nor after it ("Tom's"
+// still matches "Tom"). An apostrophe before it is part of a word only when a letter
+// precedes that too: o'clock, but not 'clock' in single quotes.
+func openBefore(s []rune, i int) bool {
+	if i == 0 {
+		return true
+	}
+	if r := s[i-1]; r == '’' || r == '\'' {
+		return i == 1 || !text.IsWordRune(s[i-2])
+	}
+	return openAfter(s[i-1])
+}
+func openAfter(r rune) bool { return !text.IsWordRune(r) && r != '-' }
 
 // Find returns the non overlapping matches in s, left to right.
 func (m *Matcher) Find(s []rune) []Match {
@@ -74,7 +83,7 @@ func (m *Matcher) Find(s []rune) []Match {
 	}
 	var out []Match
 	for i := 0; i < len(s); i++ {
-		if i > 0 && !openBefore(s[i-1]) {
+		if !openBefore(s, i) {
 			continue
 		}
 		n := &m.root
