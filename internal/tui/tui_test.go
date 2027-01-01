@@ -588,3 +588,11 @@ func TestFinishedBookBuildsOnEnter(t *testing.T) {
 	keys(t, m, "esc")
 	shows(t, m, "Build the EPUB")
 }
+
+func TestPaletteHasNoRunBeforeOne(t *testing.T) {
+	m, _ := newTest(t)
+	keys(t, m, "/")
+	if strings.Contains(view(m), "Watch the run") {
+		t.Fatal(view(m))
+	}
+}

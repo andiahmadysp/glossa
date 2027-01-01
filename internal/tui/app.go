@@ -205,7 +205,7 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 			m.help = true
 			return nil
 		case "/":
-			return m.push(newPalette())
+			return m.push(newPalette(m))
 		}
 	}
 	return m.top().update(m, msg)

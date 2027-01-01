@@ -12,7 +12,7 @@ import (
 )
 
 // newPalette lists every place in the interface, searchable.
-func newPalette() *picker {
+func newPalette(m *Model) *picker {
 	commands := []choice{
 		{value: "books", label: "Your books"},
 		{value: "add", label: "Add a book", note: "from an EPUB or TXT file"},
@@ -21,8 +21,10 @@ func newPalette() *picker {
 		{value: "doctor", label: "Check my tools", note: "is everything ready"},
 		{value: "setup", label: "Run setup again"},
 		{value: "update", label: "Update glossa", note: "look for a newer version"},
-		{value: "run", label: "Watch the run", note: "the sections being processed"},
 		{value: "quit", label: "Quit"},
+	}
+	if m.job != nil {
+		commands = slices.Insert(commands, len(commands)-1, choice{value: "run", label: "Watch the run", note: "the sections being processed"})
 	}
 	return newPicker("Go to", commands, "books", func(m *Model, v string) tea.Cmd {
 		m.stack = m.stack[:len(m.stack)-1] // close the palette
@@ -45,9 +47,6 @@ func newPalette() *picker {
 		case "update":
 			return m.push(&updateScreen{})
 		case "run":
-			if m.job == nil {
-				return m.say("Nothing has been run yet")
-			}
 			return m.push(&runScreen{})
 		}
 		return nil
