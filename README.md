@@ -99,8 +99,8 @@ what you switch off disappears from the page, with no new AI calls.
 Words you already know can be dropped for good with `k` while reviewing, or `glossa known`.
 
 Something that was off while a section was processed may not have been written for it. To add it
-later: `glossa gloss BOOK --all` for sentences and pronunciation, `glossa redo --all` then
-`glossa run` for recaps.
+later: `glossa gloss BOOK --all` for sentences, `glossa redo --all` then `glossa run` for recaps.
+Pronunciation only comes with words marked from then on.
 
 ## Using it
 
