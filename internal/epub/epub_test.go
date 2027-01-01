@@ -256,3 +256,37 @@ func TestAboutWithoutRecaps(t *testing.T) {
 		lacks(t, about, "ecap", "Each section", "<p></p>")
 	}
 }
+
+func TestCleanHeadings(t *testing.T) {
+	b := book.Open(filepath.Join(t.TempDir(), "b"))
+	para := func(s string) book.Block { return book.Block{"p", s} }
+	for _, err := range []error{
+		b.Init(),
+		b.SaveMeta(book.Meta{Title: "T", Slug: "t", Lang: "id"}),
+		b.SaveSections([]book.Section{
+			{ID: "s001", Label: "ONE (1/2)", Kind: "split", Blocks: []book.Block{para("ONE"), para("It rained.")}},
+			{ID: "s002", Label: "ONE (2/2)", Kind: "split", Blocks: []book.Block{para("It stopped.")}},
+			{ID: "s003", Label: "Part 3", Kind: "chunk", Blocks: []book.Block{para("WITH THE SAMANAS"), para("“NO”"), para("HE LEFT."), para("He walked.")}},
+			{ID: "s004", Label: "Two", Kind: "chapter", Blocks: []book.Block{para("Morning came.")}},
+		}, book.Report{}),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := filepath.Join(t.TempDir(), "o.epub")
+	if _, err := Build(b, Options{Layout: LayoutClean, Recaps: Off, Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	files := open(t, out)
+	first := files["OEBPS/s001.xhtml"]
+	has(t, first, "<h1>ONE</h1>")
+	lacks(t, first, "<p>ONE</p>", "<h2>ONE</h2>", "(1/2)</h1>")
+	lacks(t, files["OEBPS/s002.xhtml"], "<h1>")
+	lacks(t, files["OEBPS/s003.xhtml"], "<h1>")
+	has(t, files["OEBPS/s003.xhtml"], "<h2>WITH THE SAMANAS</h2>", "<p>“NO”</p>", "<p>HE LEFT.</p>")
+	has(t, files["OEBPS/s004.xhtml"], "<h1>Two</h1>")
+	nav := files["OEBPS/nav.xhtml"]
+	has(t, nav, `<a href="s001.xhtml">ONE</a>`, `<a href="s003.xhtml">Part 3</a>`, `<a href="s004.xhtml">Two</a>`)
+	lacks(t, nav, `href="s002.xhtml"`)
+}

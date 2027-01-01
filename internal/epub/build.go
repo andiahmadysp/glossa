@@ -24,6 +24,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/andiahmadysp/glossa/internal/book"
 	"github.com/andiahmadysp/glossa/internal/glossary"
@@ -35,10 +37,11 @@ import (
 const css = `html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; padding: 0; line-height: 1.55; orphans: 2; widows: 2; }
 p { margin: 0; text-indent: 1.4em; }
-h1 + p, h2 + p { text-indent: 0; }
+h1 + p, h2 + p, p.scene + p, section.before + p { text-indent: 0; }
 h1 { font-size: 1em; font-weight: normal; letter-spacing: .3em; text-align: center;
      margin: 3.2em 0 2.4em; page-break-before: always; break-before: page; }
-h2 { font-size: 1em; font-weight: 600; margin: 2em 0 1em; }
+h2 { font-size: 1em; font-weight: 600; text-align: center; margin: 2em 0 1em; }
+h2 + h2 { margin-top: -.4em; }
 p.scene { text-align: center; text-indent: 0; margin: 1.4em 0; opacity: .6; letter-spacing: .4em; }
 .title { text-align: center; margin-top: 28%; }
 .title h1 { font-size: 1.5em; letter-spacing: .08em; margin: 0 0 .8em; page-break-before: avoid; break-before: avoid; }
@@ -466,6 +469,53 @@ func (p *plan) about() string {
 	return text + `<p>` + esc(credit) + `</p>`
 }
 
+var partRe = regexp.MustCompile(` \((\d+)/\d+\)$`)
+
+// heading names a section in the contents, empty for none, and says whether its page prints
+// that name. The parts of a long chapter are one chapter to the reader, and "Part 3" of a book
+// without chapters is only a place to stop.
+func heading(sec book.Section, last *string) (entry string, printed bool) {
+	switch sec.Kind {
+	case "chunk":
+		*last = ""
+		return sec.Label, false
+	case "split":
+		m := partRe.FindStringSubmatch(sec.Label)
+		if m == nil {
+			break
+		}
+		name := strings.TrimSuffix(sec.Label, m[0])
+		if m[1] != "1" && name == *last {
+			return "", false
+		}
+		*last = name
+		return name, true
+	}
+	*last = sec.Label
+	return sec.Label, true
+}
+
+// titleLine reports a paragraph that reads as a heading: a short line in capitals, which is how
+// plain text, and books imported by an older glossa, write their chapter titles.
+func titleLine(s string) bool {
+	s = strings.TrimSpace(s)
+	if utf8.RuneCountInString(s) > 60 || len(strings.Fields(s)) > 9 {
+		return false
+	}
+	capitals := 0
+	for _, r := range s {
+		if unicode.IsLower(r) {
+			return false
+		}
+		if unicode.IsUpper(r) {
+			capitals++
+		}
+	}
+	first, _ := utf8.DecodeRuneInString(s)
+	last, _ := utf8.DecodeLastRuneInString(s)
+	return capitals > 1 && !strings.ContainsRune(`"“‘'—–-`, first) && !strings.ContainsRune(`.!?,;:"”’'`, last)
+}
+
 // Build writes the EPUB and reports what went into it.
 func Build(b *book.Book, o Options) (Stats, error) {
 	if o.Recaps == "" {
@@ -510,9 +560,25 @@ func (p *plan) rebuild() ([]byte, error) {
 	files = append(files, file{"title.xhtml", xhtml(meta.Title, title)})
 
 	var taps []file // recap pages, outside the reading order
+	var toc strings.Builder
+	chapter := ""
 	for i, sec := range sections {
 		m, refs, shown := p.marksFor(i)
-		parts := []string{"<h1>" + esc(sec.Label) + "</h1>"}
+		entry, titled := heading(sec, &chapter)
+		if entry != "" {
+			toc.WriteString(`<li><a href="` + sec.ID + `.xhtml">` + esc(entry) + `</a></li>`)
+		}
+		var parts []string
+		blocks, skipped := sec.Blocks, 0
+		if titled {
+			title := esc(entry)
+			// the text often opens with its own title: that line is the heading, not a second one
+			if len(blocks) > 0 && blocks[0][0] != "br" && strings.EqualFold(text.Collapse(blocks[0][1]), entry) {
+				title = m.render(blocks[0][1], sec.Em["0"], refs)
+				blocks, skipped = blocks[1:], 1
+			}
+			parts = append(parts, "<h1>"+title+"</h1>")
+		}
 		recap := p.recapOf(sec.ID)
 		if o.Recaps == RecapsBefore && i > 0 {
 			if prev := p.recapOf(sections[i-1].ID); prev != "" {
@@ -520,10 +586,14 @@ func (p *plan) rebuild() ([]byte, error) {
 				p.stats.Recaps++
 			}
 		}
-		for n, block := range sec.Blocks {
+		for n, block := range blocks {
 			switch block[0] {
 			case "p":
-				parts = append(parts, "<p>"+m.render(block[1], sec.Em[strconv.Itoa(n)], refs)+"</p>")
+				tag := "p"
+				if titleLine(block[1]) {
+					tag = "h2"
+				}
+				parts = append(parts, "<"+tag+">"+m.render(block[1], sec.Em[strconv.Itoa(n+skipped)], refs)+"</"+tag+">")
 			case "h":
 				parts = append(parts, "<h2>"+esc(block[1])+"</h2>")
 			default:
@@ -577,10 +647,6 @@ func (p *plan) rebuild() ([]byte, error) {
 	}
 	files = append(files, file{"about.xhtml", xhtml("About this edition", `<section class="about">`+p.about()+`</section>`)})
 
-	var toc strings.Builder
-	for _, s := range sections {
-		toc.WriteString(`<li><a href="` + s.ID + `.xhtml">` + esc(s.Label) + `</a></li>`)
-	}
 	extra := ""
 	if listed != nil {
 		extra = `<li><a href="words.xhtml">Words</a></li>`
