@@ -156,3 +156,11 @@ func TestOldEncodings(t *testing.T) {
 		t.Errorf("xml: %q", got)
 	}
 }
+
+func TestWordsBehindNoteLinksAreKept(t *testing.T) {
+	got := htmlToBlocks(`<body><p>I will <a epub:type="noteref" href="#g1">brag</a> as <a epub:type="noteref" href="#g2"><em>lustily</em></a>.`+
+		`<a epub:type="noteref" href="#s1">°</a> Then<a epub:type="noteref" href="#n1">iv</a> he<a epub:type="noteref" href="#n2">[a]</a> left<a epub:type="noteref" href="#n3">12</a>.</p></body>`, false)
+	if !reflect.DeepEqual(texts(got), []string{"p:I will brag as lustily. Then he left."}) {
+		t.Fatalf("%q", texts(got))
+	}
+}

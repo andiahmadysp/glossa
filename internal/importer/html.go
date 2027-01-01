@@ -73,20 +73,26 @@ func (e *extractor) push(b Block, index []int, at []Range) {
 	e.blocks = append(e.blocks, b)
 }
 
-// dropNote removes the text of a footnote reference such as <sup>1</sup>.
-func (e *extractor) dropNote(isNote bool) {
+// dropNote removes the text of a footnote reference such as <sup>1</sup>. A note link may
+// also be a word that explains itself, as in annotated editions, and that word stays.
+func (e *extractor) dropNote(link bool) {
 	if e.mark < 0 {
 		return
 	}
 	from := min(e.mark, len(e.buf))
 	e.mark = -1
-	if isNote || noteMarkRe.MatchString(string(e.buf[from:])) {
+	mark := string(e.buf[from:])
+	if link && (!wordRe.MatchString(mark) || romanRe.MatchString(mark)) || noteMarkRe.MatchString(mark) {
 		e.buf, e.at = e.buf[:from], e.at[:from]
 	}
 }
 
 var emTags = map[string]bool{"em": true, "i": true, "cite": true}
-var noteMarkRe = regexp.MustCompile(`^\s*[\[\(]?(?:\d{1,3}|[*†‡§])[\]\)]?\s*$`)
+var (
+	noteMarkRe = regexp.MustCompile(`^\s*[\[\(]?(?:\d{1,3}|[*†‡§])[\]\)]?\s*$`)
+	wordRe     = regexp.MustCompile(`\p{L}{2,}`)
+	romanRe    = regexp.MustCompile(`^[^\p{L}]*(?:[ivx]+|[IVX]+)[^\p{L}]*$`)
+)
 
 func (e *extractor) flush() {
 	raw, at := e.buf, e.at
