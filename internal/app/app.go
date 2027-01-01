@@ -92,6 +92,7 @@ type Draft struct {
 	Report                            book.Report
 	Words                             int
 	Existing                          bool // a book with this name is already in the library
+	Drops                             int  // finished sections of that book that this file would lose
 	Root                              string
 
 	cover     []byte
@@ -182,6 +183,11 @@ func (a App) Prepare(o AddOptions) (*Draft, error) {
 	report.Skipped = append(report.Skipped, data.Skipped...)
 	d.Sections, d.Report, d.cover, d.coverExt = secs, report, data.Cover, data.CoverExt
 	d.authorSet = o.Author != ""
+	if d.Existing {
+		if d.Drops, err = dropped(b, secs); err != nil {
+			return nil, err
+		}
+	}
 	if isEPUB(path) {
 		d.info = &data.Info
 	}
@@ -189,6 +195,29 @@ func (a App) Prepare(o AddOptions) (*Draft, error) {
 		d.Words += s.Words
 	}
 	return d, nil
+}
+
+// dropped counts the finished sections of b that secs has no unchanged copy of.
+func dropped(b *book.Book, secs []book.Section) (int, error) {
+	prev, err := b.Sections()
+	if err != nil {
+		return 0, err
+	}
+	state, err := b.State()
+	if err != nil {
+		return 0, err
+	}
+	kept := map[string]bool{}
+	for _, s := range secs {
+		kept[s.Anchor] = true
+	}
+	n := 0
+	for _, s := range prev {
+		if state.Status(s.ID) != book.Pending && !kept[s.Anchor] {
+			n++
+		}
+	}
+	return n, nil
 }
 
 // Save writes the draft. Importing a book again keeps the work on sections whose first

@@ -479,3 +479,34 @@ func TestBrokenSettingsAreNotOverwritten(t *testing.T) {
 	}
 	shows(t, m, "glossa config reset")
 }
+
+func TestAddAsksBeforeDroppingFinishedWork(t *testing.T) {
+	m, b := newTest(t)
+	st, err := b.State()
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Entry("s001").Status = book.Done
+	if err := b.SaveState(st); err != nil {
+		t.Fatal(err)
+	}
+	// another file that happens to carry the same title
+	meta, err := b.Meta()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := testbook.EPUB(t, meta.Title, "Someone Else", nil, testbook.Doc{Name: "a.xhtml", Body: "<h1>Other</h1><p>Nothing alike. " + testbook.Words(900) + "</p>"})
+	add := newAdd(other)
+	cmd := m.push(add)
+	send(t, m, cmd())
+	keys(t, m, "enter")
+	shows(t, m, "finished work of 1 section")
+	keys(t, m, "n")
+	if st, _ = b.State(); st.Status("s001") != book.Done {
+		t.Fatal("work dropped without a yes")
+	}
+	keys(t, m, "enter", "y")
+	if st, _ = b.State(); st.Status("s001") == book.Done {
+		t.Fatal("yes should replace the book")
+	}
+}

@@ -33,7 +33,8 @@ glossa cover BOOK FILE        set the cover from a picture or an EPUB
    (one object, no fence), then `glossa submit`. Do not edit `state.json` or `recaps/` directly.
 4. Recaps are facts only: no themes, symbols or judgments. Keep names exactly as in `notes.md`.
 5. Previewing a split is free. Importing again (`glossa add FILE --force`) keeps the work on unchanged
-   sections. Fix bad splits with `overrides.json` in the book folder
+   sections. If `add` says the file would drop finished work, ask before using `--force`; `--name`
+   keeps both. Fix bad splits with `overrides.json` in the book folder
    (`{"boundaries": [{"anchor": "text the section starts with", "label": "..."}]}`), not by editing
    `sections.json`.
 6. Do not upload or share book text or recaps anywhere else. Books are the user's own files.

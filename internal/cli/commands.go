@@ -105,7 +105,11 @@ func addCmd(f *flag.FlagSet) func(*env, []string) error {
 		var kept int
 		if !*preview {
 			if d.Existing && !*force {
-				return fmt.Errorf("%q is already in your library. Use --force to import it again; finished sections that did not change are kept", d.Slug)
+				note := "Use --force to import it again; finished sections that did not change are kept"
+				if d.Drops > 0 {
+					note = fmt.Sprintf("This file would drop the finished work of %s: use --name to keep both, or --force to replace it", count(d.Drops, "section"))
+				}
+				return fmt.Errorf("%q is already in your library. %s", d.Slug, note)
 			}
 			if _, kept, err = e.app.Save(d); err != nil {
 				return err

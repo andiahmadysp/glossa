@@ -159,20 +159,29 @@ func (a *add) preview(m *Model, key string) tea.Cmd {
 			return tea.Batch(m.pop(), a.prepare(m))
 		}))
 	case "enter":
-		b, kept, err := m.app.Save(a.draft)
-		if err != nil {
-			return m.fail(err)
+		if n := a.draft.Drops; n > 0 {
+			m.confirm(fmt.Sprintf("Replace the book and drop the finished work of %s? To keep both, say no and rename with t.",
+				plural(n, "section")), a.save)
+			return nil
 		}
-		cmd := m.replace(&bookScreen{book: b})
-		if kept > 0 {
-			return tea.Batch(cmd, m.say("Kept the finished work of "+plural(kept, "section")))
-		}
-		return cmd
+		return a.save(m)
 	case "esc", "q":
 		a.draft = nil
 		a.path = newInput(a.options.Path, a.path.placeholder)
 	}
 	return nil
+}
+
+func (a *add) save(m *Model) tea.Cmd {
+	b, kept, err := m.app.Save(a.draft)
+	if err != nil {
+		return m.fail(err)
+	}
+	cmd := m.replace(&bookScreen{book: b})
+	if kept > 0 {
+		return tea.Batch(cmd, m.say("Kept the finished work of "+plural(kept, "section")))
+	}
+	return cmd
 }
 
 func (a *add) hints(*Model) []hint {
