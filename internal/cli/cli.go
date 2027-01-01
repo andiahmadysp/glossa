@@ -193,7 +193,8 @@ func (e *env) run(args []string, version string) int {
 // the screens have their own notice.
 func (e *env) lookForUpdate(command string) func() {
 	screens := command == "open" || command == "setup" || command == "review"
-	if screens || command == "update" || !e.tty || !e.errTTY || !update.Released(e.version) || !update.Allowed(e.app.Config.UpdateCheck) {
+	// config may be the command that turns the notice off
+	if screens || command == "update" || command == "config" || !e.tty || !e.errTTY || !update.Released(e.version) || !update.Allowed(e.app.Config.UpdateCheck) {
 		return func() {}
 	}
 	found := make(chan string, 1)

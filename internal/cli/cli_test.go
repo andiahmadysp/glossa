@@ -191,7 +191,7 @@ func TestUpdate(t *testing.T) {
 	t.Setenv("CI", "true")
 	quiet("in CI", run("0.1.0", true, "list"))
 	t.Setenv("CI", "")
-	want(t, run("0.1.0", false, "config", "set", "update_check", "off"), OK)
+	quiet("the command that turns it off", run("0.1.0", true, "config", "set", "update_check", "off"))
 	quiet("turned off", run("0.1.0", true, "list"))
 }
 
