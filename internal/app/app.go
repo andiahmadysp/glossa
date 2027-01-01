@@ -348,6 +348,14 @@ type RunFlags struct {
 	Wait, Regloss, GlossOnly bool
 }
 
+// engineCommand is what the custom engine runs: $GLOSSA_ENGINE_CMD, else the setting.
+func (a App) engineCommand() string {
+	if command := os.Getenv("GLOSSA_ENGINE_CMD"); command != "" {
+		return command
+	}
+	return a.Config.Command
+}
+
 // RunOptions builds the options for a run over a book. It does not write anything.
 func (a App) RunOptions(b *book.Book, f RunFlags) (run.Options, error) {
 	var o run.Options
@@ -356,11 +364,7 @@ func (a App) RunOptions(b *book.Book, f RunFlags) (run.Options, error) {
 		return o, err
 	}
 	name := a.EngineName(f.Engine, meta)
-	command := os.Getenv("GLOSSA_ENGINE_CMD")
-	if command == "" {
-		command = a.Config.Command
-	}
-	e, err := engine.New(name, command)
+	e, err := engine.New(name, a.engineCommand())
 	if err != nil {
 		return o, err
 	}

@@ -208,3 +208,11 @@ func TestBrokenSettingsAreNotOverwritten(t *testing.T) {
 	want(t, glossa("", "config", "reset"), OK)
 	want(t, glossa("", "config", "set", "names", "off"), OK)
 }
+
+func TestDoctorFollowsTheEnvironment(t *testing.T) {
+	glossa := setup(t)
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("GLOSSA_ENGINE", "custom")
+	t.Setenv("GLOSSA_ENGINE_CMD", "cat")
+	want(t, glossa("", "doctor"), OK, "Your own command")
+}

@@ -66,11 +66,18 @@ func (a App) Doctor() []Check {
 		}
 		out = append(out, c)
 	}
-	chosen, _ := engine.Lookup(a.Config.Engine)
-	ready := a.Config.Engine == "custom" && a.Config.Command != "" || engine.Installed(a.Config.Engine)
+	name := a.EngineName("", book.Meta{})
+	chosen, _ := engine.Lookup(name)
+	ready := name == "custom" && a.engineCommand() != "" || name == "demo" || engine.Installed(name)
 	detail := chosen.Title
+	if name == "demo" {
+		detail = "demo, made up answers"
+	}
+	if name != a.Config.Engine {
+		detail += " (from GLOSSA_ENGINE)"
+	}
 	if !ready {
-		detail = a.Config.Engine + " is selected but not available"
+		detail = name + " is selected but not available"
 		if !found {
 			detail = "no AI tool found. Install one and sign in"
 		}
@@ -124,7 +131,8 @@ func writable(dir string) error {
 
 // TestEngine makes one very small call to see that the engine is signed in.
 func (a App) TestEngine(ctx context.Context) (engine.Result, error) {
-	e, err := engine.New(a.Config.Engine, a.Config.Command)
+	name := a.EngineName("", book.Meta{})
+	e, err := engine.New(name, a.engineCommand())
 	if err != nil {
 		return engine.Result{}, err
 	}
@@ -132,7 +140,7 @@ func (a App) TestEngine(ctx context.Context) (engine.Result, error) {
 		Prompt: `Reply with exactly this JSON object and nothing else: {"ok":true}`,
 		System: "You reply with one JSON object and nothing else.",
 		Schema: `{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"]}`,
-		Model:  a.Config.ModelFor(a.Config.Engine), Effort: "low", Timeout: 2 * time.Minute,
+		Model:  a.Config.ModelFor(name), Effort: "low", Timeout: 2 * time.Minute,
 	}, nil)
 	if err == nil && !strings.Contains(res.Text, "ok") {
 		err = fmt.Errorf("unexpected reply: %s", text.Prefix(res.Text, 120))
