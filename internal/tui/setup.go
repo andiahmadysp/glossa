@@ -36,15 +36,15 @@ func newSetup(m *Model) *setup {
 
 func (s *setup) typing() bool { return s.step != stepWelcome }
 
-// engineChoices lists installed tools first.
-func engineChoices() []choice {
+// engineChoices lists installed tools first. Your own command is offered once one is set.
+func engineChoices(cfg config.Config) []choice {
 	var out []choice
 	for _, e := range engine.All {
-		if e.Name == "custom" {
+		if e.Name == "custom" && (cfg.Engine != "custom" || cfg.Command == "") {
 			continue
 		}
 		o := choice{value: e.Name, label: e.Title, note: e.Note}
-		if !engine.Installed(e.Name) {
+		if e.Program != "" && !engine.Installed(e.Name) {
 			o.off, o.note = true, "not installed"
 		}
 		out = append(out, o)
@@ -91,7 +91,10 @@ func (s *setup) enter(step int) {
 	s.step = step
 	switch step {
 	case stepEngine:
-		s.list = newChooser(engineChoices(), s.cfg.Engine)
+		s.list = newChooser(engineChoices(s.cfg), s.cfg.Engine)
+		if c, ok := s.list.selected(); ok && c.off {
+			s.list.cursor = 0 // installed tools are first
+		}
 	case stepLanguage:
 		s.list = newChooser(languageChoices(), s.cfg.Language)
 	case stepWords:
@@ -129,7 +132,11 @@ func (s *setup) update(m *Model, msg tea.Msg) tea.Cmd {
 	k := key.String()
 	if k == "esc" {
 		if s.step == stepWelcome {
-			return m.pop()
+			cmd := m.pop()
+			if err := s.finish(m); err != nil { // saved, so that it is not asked again
+				m.fail(err)
+			}
+			return cmd
 		}
 		s.enter(s.step - 1)
 		return nil

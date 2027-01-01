@@ -510,3 +510,45 @@ func TestAddAsksBeforeDroppingFinishedWork(t *testing.T) {
 		t.Fatal("yes should replace the book")
 	}
 }
+
+// onlyTool leaves one stand in AI tool on PATH.
+func onlyTool(t *testing.T, name string) {
+	t.Helper()
+	dir := t.TempDir()
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+}
+
+func TestSetupStartsOnAToolThatCanBeChosen(t *testing.T) {
+	m, _ := newTest(t)
+	onlyTool(t, "codex") // the default, claude, is not there
+	m.push(newSetup(m))
+	keys(t, m, "enter", "enter")
+	shows(t, m, "Which language")
+}
+
+func TestSetupKeepsYourOwnCommand(t *testing.T) {
+	m, _ := newTest(t)
+	withTool(t)
+	m.app.Config.Engine, m.app.Config.Command = "custom", "my-tool"
+	m.push(newSetup(m))
+	keys(t, m, "enter", "enter")
+	shows(t, m, "Which language")
+	if got := m.stack[len(m.stack)-1].(*setup).cfg.Engine; got != "custom" {
+		t.Fatalf("engine became %q", got)
+	}
+}
+
+func TestSkippedSetupStaysSkipped(t *testing.T) {
+	m, _ := newTest(t)
+	m.push(newSetup(m))
+	keys(t, m, "esc")
+	if _, exists, err := config.Load(); err != nil || !exists {
+		t.Fatalf("settings not written: %v %v", exists, err)
+	}
+}
