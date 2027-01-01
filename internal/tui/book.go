@@ -86,7 +86,8 @@ func (s *bookScreen) menu(m *Model) []action {
 				if err != nil {
 					return m.fail(err)
 				}
-				return m.say(fmt.Sprintf("%s written to %s", plural(n, "card"), short(path)))
+				return m.push(&done{title: "Anki cards written", subject: s.sum.Meta.Title, path: path,
+					details: plural(n, "card") + ". In Anki choose File, Import, and pick this file."})
 			}})
 	}
 	out = append(out, action{label: "Reading options", note: "recaps, names, underlines",
@@ -239,28 +240,33 @@ func short(path string) string {
 	return path
 }
 
-// build writes the EPUB of a book and says where it went.
+// build writes the EPUB of a book and shows what came out.
 func (m *Model) build(b *book.Book) tea.Cmd {
 	st, err := m.app.Build(b, "")
 	if err != nil {
 		return m.fail(err)
 	}
+	meta, err := b.Meta()
+	if err != nil {
+		return m.fail(err)
+	}
+	d := &done{title: "EPUB built", subject: meta.Title, path: st.Path, openable: true,
+		details: strings.Join([]string{plural(st.Recaps, "recap"), plural(st.Words, "word"),
+			plural(st.Sentences, "sentence"), plural(st.Names, "name")}, ", ")}
+	if st.MissingRecaps > 0 {
+		d.warnings = append(d.warnings, plural(st.MissingRecaps, "section")+" without a recap yet.")
+	}
+	if st.Unplaced > 0 {
+		d.warnings = append(d.warnings, plural(st.Unplaced, "paragraph")+" not found in the original file, so without notes.")
+	}
+	cmd := m.push(d)
 	if m.app.Config.OpenAfter {
 		if err := app.Open(st.Path); err != nil {
 			return m.fail(err)
 		}
+		m.say("Opened in your reading app")
 	}
-	note := fmt.Sprintf("Built %s with %s marked", short(st.Path), plural(st.Words, "word"))
-	meta, err := b.Meta()
-	switch {
-	case err != nil:
-		return m.fail(err)
-	case st.Unplaced > 0:
-		note += fmt.Sprintf(". %s not found in the original file", plural(st.Unplaced, "paragraph"))
-	case st.Layout == epub.LayoutClean && m.app.Config.Layout != epub.LayoutClean && app.NeedsSource(b, meta):
-		note += ". Add the original EPUB to get its cover and layout"
-	}
-	return m.say(note)
+	return cmd
 }
 
 func (m *Model) openBuilt(b *book.Book) tea.Cmd {

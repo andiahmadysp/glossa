@@ -107,14 +107,16 @@ type Options struct {
 
 // Stats describe a built file.
 type Stats struct {
-	Path      string
-	Layout    string // what was written: LayoutOriginal or LayoutClean
-	Unplaced  int    // paragraphs not found in the source file, which carry no marks
-	Sections  int
-	Recaps    int
-	Words     int // distinct words marked
-	Sentences int
-	Names     int
+	Path     string
+	Layout   string // what was written: LayoutOriginal or LayoutClean
+	Unplaced int    // paragraphs not found in the source file, which carry no marks
+	Sections int
+	Recaps   int
+	// MissingRecaps counts the sections that should have had one.
+	MissingRecaps int
+	Words         int // distinct words marked
+	Sentences     int
+	Names         int
 }
 
 type file struct{ name, body string }
@@ -538,6 +540,13 @@ func Build(b *book.Book, o Options) (Stats, error) {
 	}
 	if err != nil {
 		return p.stats, err
+	}
+	if o.Recaps != Off {
+		wanted := p.stats.Sections
+		if o.Recaps == RecapsBefore {
+			wanted-- // the last one would open a section that does not exist
+		}
+		p.stats.MissingRecaps = max(0, wanted-p.stats.Recaps)
 	}
 	p.stats.Path = o.Out
 	if p.stats.Path == "" {

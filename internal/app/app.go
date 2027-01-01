@@ -463,6 +463,17 @@ func (a App) Build(b *book.Book, out string) (epub.Stats, error) {
 	return epub.Build(b, o)
 }
 
+// Reveal shows a file in the system's file manager.
+func Reveal(path string) error {
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("open", "-R", path).Run()
+	case "windows": // explorer reports failure even when it works
+		return exec.Command("explorer", "/select,", path).Start()
+	}
+	return exec.Command("xdg-open", filepath.Dir(path)).Start()
+}
+
 // Open shows a file with the system's default app.
 func Open(path string) error {
 	switch runtime.GOOS {

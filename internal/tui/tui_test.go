@@ -196,8 +196,8 @@ func TestRunReviewAndBuild(t *testing.T) {
 	everySize(t, m)
 
 	keys(t, m, "b")
-	shows(t, m, "Built")
-	keys(t, m, "r")
+	shows(t, m, "EPUB built")
+	keys(t, m, "esc", "r")
 	everySize(t, m)
 	shows(t, m, "1 of 3")
 	keys(t, m, "right")
@@ -563,4 +563,28 @@ func TestNoHiddenKeyDuringARun(t *testing.T) {
 	}
 	keys(t, m, "esc", "esc", "q", "y")
 	drain(t, m)
+}
+
+func TestFinishedBookBuildsOnEnter(t *testing.T) {
+	m, b := newTest(t)
+	keys(t, m, "enter", "enter") // open the book, process it
+	drain(t, m)
+	keys(t, m, "esc", "esc")
+	if err := os.Remove(b.SourcePath()); err != nil { // a book from an older glossa
+		t.Fatal(err)
+	}
+	keys(t, m, "enter", "enter") // open it again, take what is first
+	everySize(t, m)
+	shows(t, m, "EPUB built", "3 recaps", ".epub", "Open it", "Done")
+	if strings.Contains(view(m), "original EPUB") {
+		t.Fatalf("nagging:\n%s", view(m))
+	}
+	choose(t, m, "Done")
+	shows(t, m, "Use the original EPUB")
+
+	choose(t, m, "Export words to Anki")
+	everySize(t, m)
+	shows(t, m, "Anki cards written", "File, Import", "Done")
+	keys(t, m, "esc")
+	shows(t, m, "Build the EPUB")
 }

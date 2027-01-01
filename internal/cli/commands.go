@@ -444,6 +444,7 @@ func buildCmd(f *flag.FlagSet) func(*env, []string) error {
 	out := f.String("out", "", "output file (default: out/<Title>.epub in the book folder)")
 	validate := f.Bool("validate", false, "check the file with epubcheck")
 	open := f.Bool("open", false, "open the file when done")
+	show := f.Bool("show", false, "show the file in its folder when done")
 	noOpen := f.Bool("no-open", false, "do not open, whatever the settings say")
 	clean := f.Bool("clean", false, "build a plain book from the text, not a copy of the original")
 	return func(e *env, args []string) error {
@@ -461,11 +462,7 @@ func buildCmd(f *flag.FlagSet) func(*env, []string) error {
 		e.printf("Built %s\n", st.Path)
 		e.printf("%s\n", e.dim(fmt.Sprintf("%s, %s, %s marked, %s, %s", count(st.Sections, "section"),
 			count(st.Recaps, "recap"), count(st.Words, "word"), count(st.Sentences, "sentence"), count(st.Names, "name"))))
-		wanted := st.Sections
-		if e.app.Config.Recaps == epub.RecapsBefore {
-			wanted-- // the last one would open a section that does not exist
-		}
-		if e.app.Config.Recaps != epub.Off && st.Recaps < wanted {
+		if st.MissingRecaps > 0 {
 			e.printf("%s\n", e.yellow("Some sections have no recap yet."))
 		}
 		if st.Unplaced > 0 {
@@ -484,6 +481,11 @@ func buildCmd(f *flag.FlagSet) func(*env, []string) error {
 				return errors.New("epubcheck found problems")
 			}
 			e.printf("epubcheck: no errors\n")
+		}
+		if *show {
+			if err := app.Reveal(st.Path); err != nil {
+				return err
+			}
 		}
 		if *open || e.app.Config.OpenAfter && !*noOpen && e.tty {
 			return app.Open(st.Path)
