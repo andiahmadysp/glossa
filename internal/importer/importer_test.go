@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/andiahmadysp/glossa/internal/testbook"
 )
@@ -109,5 +110,49 @@ func TestAdjacentItalicsInText(t *testing.T) {
 	}
 	if strings.Join(got, "|") != "no|never|again" && strings.Join(got, "|") != "no never again" {
 		t.Fatalf("%q", got)
+	}
+}
+
+func TestGutenbergHeader(t *testing.T) {
+	path := testbook.File(t, "pg84.txt", "The Project Gutenberg eBook of Frankenstein\n\n"+
+		"Title: Frankenstein; or, The Modern Prometheus\n\nAuthor: Mary Wollstonecraft Shelley\n\n"+
+		"*** START OF THE PROJECT GUTENBERG EBOOK FRANKENSTEIN ***\n\nTitle: not this one\n\nYou will rejoice.\n\n"+
+		"*** END OF THE PROJECT GUTENBERG EBOOK FRANKENSTEIN ***\n")
+	b, err := LoadTXT(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Title != "Frankenstein; or, The Modern Prometheus" || b.Author != "Mary Wollstonecraft Shelley" {
+		t.Fatalf("%q by %q", b.Title, b.Author)
+	}
+}
+
+func TestOldEncodings(t *testing.T) {
+	const line = "Le café “déjà vu” — naïve."
+	cp1252 := "Le caf\xe9 \x93d\xe9j\xe0 vu\x94 \x97 na\xefve.\n"
+	utf16le := []byte{0xff, 0xfe}
+	for _, u := range utf16.Encode([]rune(line + "\n")) {
+		utf16le = append(utf16le, byte(u), byte(u>>8))
+	}
+	for name, content := range map[string]string{"cp1252": cp1252, "utf16": string(utf16le), "utf8": line + "\n"} {
+		b, err := LoadTXT(testbook.File(t, name+".txt", content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(texts(b.Blocks), []string{"p:" + line}) {
+			t.Errorf("%s: %q", name, texts(b.Blocks))
+		}
+	}
+	// one broken byte in a UTF-8 file must not turn the rest of it into mojibake
+	b, err := LoadTXT(testbook.File(t, "broken.txt", "Café déjà \xff vu.\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(texts(b.Blocks), []string{"p:Café déjà \ufffd vu."}) {
+		t.Errorf("broken: %q", texts(b.Blocks))
+	}
+	got := Decode([]byte("<?xml version=\"1.0\" encoding=\"windows-1252\"?><p>caf\xe9</p>"))
+	if got != `<?xml version="1.0" encoding="UTF-8"?><p>café</p>` {
+		t.Errorf("xml: %q", got)
 	}
 }

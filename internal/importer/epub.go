@@ -13,6 +13,9 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/charmap"
 
 	"github.com/andiahmadysp/glossa/internal/text"
 )
@@ -95,11 +98,14 @@ func readEntry(files map[string]*zip.File, name string) ([]byte, error) {
 	return data, err
 }
 
-var utf16Re = regexp.MustCompile(`(?i)encoding=["']utf-16(le|be)?["']`)
+var declaredRe = regexp.MustCompile(`(<\?xml[^>]*?encoding=)["'][^"']*["']`)
 
-// Decode turns a document of an EPUB, UTF-8 or UTF-16, into a string.
+// Decode reads UTF-8, UTF-16 with a byte order mark and, for old files that are neither,
+// Windows-1252. An XML declaration is changed to say what the text now is.
 func Decode(data []byte) string {
-	if len(data) >= 2 && (data[0] == 0xff && data[1] == 0xfe || data[0] == 0xfe && data[1] == 0xff) {
+	var out string
+	switch {
+	case len(data) >= 2 && (data[0] == 0xff && data[1] == 0xfe || data[0] == 0xfe && data[1] == 0xff):
 		low := 0
 		if data[0] == 0xfe {
 			low = 1
@@ -108,9 +114,36 @@ func Decode(data []byte) string {
 		for i := 2; i+1 < len(data); i += 2 {
 			units = append(units, uint16(data[i+low])|uint16(data[i+1-low])<<8)
 		}
-		return utf16Re.ReplaceAllString(string(utf16.Decode(units)), `encoding="UTF-8"`)
+		out = string(utf16.Decode(units))
+	case utf8.Valid(data):
+		return string(data)
+	case damagedUTF8(data):
+		return strings.ToValidUTF8(string(data), "\ufffd")
+	default:
+		latin, err := charmap.Windows1252.NewDecoder().Bytes(data)
+		if err != nil {
+			return strings.ToValidUTF8(string(data), "\ufffd")
+		}
+		out = string(latin)
 	}
-	return strings.ToValidUTF8(string(data), "\ufffd")
+	return declaredRe.ReplaceAllString(out, `${1}"UTF-8"`)
+}
+
+// damagedUTF8 reports more good multibyte letters than bad bytes: UTF-8 with a few broken
+// spots, which reading as another encoding would spoil throughout.
+func damagedUTF8(data []byte) bool {
+	good, bad := 0, 0
+	for len(data) > 0 {
+		r, size := utf8.DecodeRune(data)
+		switch {
+		case r == utf8.RuneError && size == 1:
+			bad++
+		case size > 1:
+			good++
+		}
+		data = data[size:]
+	}
+	return good > bad
 }
 
 func decodeXML(data []byte, v any) error {

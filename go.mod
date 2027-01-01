@@ -8,6 +8,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.12.4
 	golang.org/x/image v0.49.0
 	golang.org/x/net v0.65.0
+	golang.org/x/text v0.45.0
 )
 
 require (
@@ -27,7 +28,6 @@ require (
 	github.com/xo/terminfo v1.0.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/text v0.45.0 // indirect
 )
 
 retract v0.1.0 // replaced by v0.1.1

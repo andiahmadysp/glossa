@@ -18,6 +18,7 @@ var (
 	junkParen = regexp.MustCompile(`(?i)z-?lib|1lib|libgen|library|anna|archive|pdf|epub|mobi`)
 	parenRe   = regexp.MustCompile(`\(([^)]*)\)`)
 	italicRe  = regexp.MustCompile(`(^|[^\p{L}\p{N}_])_([^_\s](?:[^_]*[^_\s])?)_($|[^\p{L}\p{N}_])`) // Gutenberg _italics_
+	gutField  = regexp.MustCompile(`^(Title|Author):\s*(.*)$`)
 )
 
 func guessTitleAuthor(file string) (string, string) {
@@ -37,13 +38,34 @@ func guessTitleAuthor(file string) (string, string) {
 	return title, author
 }
 
+// gutenbergHeader reads the title and author that precede the start marker. A long value
+// continues on indented lines.
+func gutenbergHeader(lines []string) (title, author string) {
+	var into *string
+	for _, l := range lines {
+		if m := gutField.FindStringSubmatch(strings.TrimRight(l, " \t")); m != nil {
+			if into = &title; m[1] == "Author" {
+				into = &author
+			}
+			*into = m[2]
+			continue
+		}
+		if into != nil && (strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t")) && strings.TrimSpace(l) != "" {
+			*into += " " + strings.TrimSpace(l)
+		} else {
+			into = nil
+		}
+	}
+	return text.Collapse(title), text.Collapse(author)
+}
+
 // LoadTXT reads a plain text book.
 func LoadTXT(file string) (Book, error) {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		return Book{}, err
 	}
-	raw := strings.TrimPrefix(strings.ToValidUTF8(string(data), "\ufffd"), "\ufeff")
+	raw := strings.TrimPrefix(Decode(data), "\ufeff")
 	raw = strings.ReplaceAll(strings.ReplaceAll(raw, "\r\n", "\n"), "\r", "\n")
 	lines := strings.Split(raw, "\n")
 	start, end := -1, -1
@@ -56,7 +78,15 @@ func LoadTXT(file string) (Book, error) {
 			end = i
 		}
 	}
+	title, author := guessTitleAuthor(file)
 	if start >= 0 {
+		t, a := gutenbergHeader(lines[:start])
+		if t != "" {
+			title = t
+		}
+		if a != "" {
+			author = a
+		}
 		if end > start {
 			lines = lines[start+1 : end]
 		} else {
@@ -107,7 +137,6 @@ func LoadTXT(file string) (Book, error) {
 			blocks = append(blocks, Block{T: "p", X: x, Em: em})
 		}
 	}
-	title, author := guessTitleAuthor(file)
 	return Book{Title: title, Author: author, Blocks: blocks}, nil
 }
 
