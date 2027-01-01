@@ -171,7 +171,8 @@ that copy. Nothing of yours is removed or restyled. Older EPUB 2 files are saved
 popups need; markup that only EPUB 2 allows, such as empty fields, is dropped on the way.
 
 From a TXT file, or with `--clean`, it builds a plain book with one quiet style. A book with no cover
-picture gets a simple drawn one.
+picture gets a simple drawn one. A Project Gutenberg text keeps its title and author, and older files
+in UTF-16 or Windows-1252 are read as they are.
 
 ### Books from Apple Books
 

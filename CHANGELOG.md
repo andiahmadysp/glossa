@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.2
+
+- A Project Gutenberg TXT keeps its title and author, and old Windows-1252 and UTF-16 files are read
+  instead of coming out as broken letters.
+- Adding a different file under a title already in the library asks before finished work is dropped.
+- A settings file that cannot be read is no longer overwritten with the defaults. `config reset`
+  still replaces it.
+- Name notes: ordinary titles such as "master" are no longer taken as names, a name mentioned inside
+  another note is not lost, and a short name you add by hand no longer matches inside a longer word.
+- A word right after an opening single quote is marked.
+- The About page no longer promises recaps a book does not have.
+- Setup starts on a tool that is installed, keeps your own command, and stays skipped once skipped.
+- `doctor` checks the engine named in `GLOSSA_ENGINE`.
+- `check`, `export`, `help` and a short book name that fits several books say what is wrong instead
+  of reporting success or finding nothing.
+- Smaller fixes: `file://` paths with encoded letters, known words typed with commas, the warning
+  about missing recaps, and the update notice right after it was turned off.
+
 ## 0.1.1
 
 - A recap kept for a tap (`recaps tap`) now opens on a page of its own with a link back, instead of
