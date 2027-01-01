@@ -391,7 +391,7 @@ func (b *Book) Names() ([]Name, error) {
 					texts = append(texts, s.Text())
 				}
 			}
-			i := slices.IndexFunc(texts, func(t string) bool { return strings.Contains(t, MatchName(n.Name)) })
+			i := slices.IndexFunc(texts, func(t string) bool { return text.ContainsWord(t, MatchName(n.Name)) })
 			if i < 0 {
 				continue
 			}
