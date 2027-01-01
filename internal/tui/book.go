@@ -74,19 +74,6 @@ func (s *bookScreen) menu(m *Model) []action {
 			}
 		}
 	}
-	if !m.busy(b) && app.NeedsSource(b, s.sum.Meta) {
-		out = append(out, action{label: "Add the original EPUB", note: "for its cover and layout", do: func(m *Model) tea.Cmd {
-			return m.push(newFilePrompt("Add the original EPUB",
-				"The file this book was added from. Its cover, pictures, style and metadata then stay in the EPUB you build.",
-				func(m *Model, path string) (string, error) {
-					found, err := m.app.Attach(b, path)
-					if err != nil {
-						return "", err
-					}
-					return fmt.Sprintf("Kept the original, %d of %d paragraphs found", found.Found, found.Total), nil
-				}))
-		}})
-	}
 	if p.Done+p.Flagged > 0 {
 		out = append(out, action{label: "Build the EPUB", do: func(m *Model) tea.Cmd { return m.build(b) }})
 		if _, err := os.Stat(s.built()); err == nil {
@@ -124,6 +111,19 @@ func (s *bookScreen) menu(m *Model) []action {
 					return "Cover set. Build the EPUB again to see it", m.app.SetCover(b, path)
 				}))
 		}})
+		if app.NeedsSource(b, s.sum.Meta) {
+			out = append(out, action{label: "Use the original EPUB", note: "for the publisher's layout and pictures", do: func(m *Model) tea.Cmd {
+				return m.push(newFilePrompt("Use the original EPUB",
+					"The .epub this book was added from, not one that glossa built. Its layout, pictures and details are then kept in what you build.",
+					func(m *Model, path string) (string, error) {
+						found, err := m.app.Attach(b, path)
+						if err != nil {
+							return "", err
+						}
+						return fmt.Sprintf("Original added, %d of %d paragraphs found. Build again to see it", found.Found, found.Total), nil
+					}))
+			}})
+		}
 		if ids, err := run.Outdated(b, false, 0); err == nil && len(ids) > 0 {
 			out = append(out, action{label: fmt.Sprintf("Mark words again in %s", plural(len(ids), "section")),
 				note: "the rules improved since", do: processing(ids, app.RunFlags{Retries: -1, Regloss: true})})

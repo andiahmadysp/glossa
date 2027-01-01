@@ -313,13 +313,13 @@ func TestOriginalFileAndCover(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys(t, m, "enter")
-	choose(t, m, "Add the original EPUB")
+	choose(t, m, "Use the original EPUB")
 	everySize(t, m)
 	send(t, m, tea.PasteMsg{Content: filepath.Join(t.TempDir(), "gone.epub")})
-	shows(t, m, "Add the original EPUB", "gone.epub") // still here, with the reason
+	shows(t, m, "Use the original EPUB", "gone.epub") // still here, with the reason
 	send(t, m, tea.PasteMsg{Content: meta.Source})
-	shows(t, m, "paragraphs found", "Change the cover")
-	if !b.HasSource() || strings.Contains(view(m), "Add the original EPUB") {
+	shows(t, m, "Original added", "Change the cover")
+	if !b.HasSource() || strings.Contains(view(m), "Use the original EPUB") {
 		t.Fatalf("not attached:\n%s", view(m))
 	}
 	choose(t, m, "Change the cover")
