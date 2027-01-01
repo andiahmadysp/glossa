@@ -241,3 +241,13 @@ func TestBuildWarnsAboutMissingRecaps(t *testing.T) {
 		t.Fatal(r.out)
 	}
 }
+
+func TestNothingToDoSaysSo(t *testing.T) {
+	glossa := fourChapters(t)
+	want(t, glossa("", "check"), OK, "Nothing to check.")
+	want(t, glossa("", "check", "s999"), Failure, `no section "s999"`)
+	want(t, glossa("", "export"), Failure, "no words to export yet")
+	want(t, glossa("", "help", "nope"), Usage, `unknown command "nope"`)
+	want(t, glossa("", "help", "ls"), OK, "glossa list")
+	want(t, glossa("", "help", "help"), OK, "Examples:")
+}

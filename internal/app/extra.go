@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -205,6 +206,9 @@ func (a App) Anki(b *book.Book, out string) (string, int, error) {
 		}
 		sb.WriteString(front + "\t" + back + "\n")
 		count++
+	}
+	if count == 0 {
+		return "", 0, errors.New("no words to export yet. Process the book first, or mark more of them with: glossa config set words all")
 	}
 	if out == "" {
 		out = filepath.Join(b.OutDir(), strings.TrimSuffix(epub.FileName(sum.Meta.Title), ".epub")+" anki.txt")

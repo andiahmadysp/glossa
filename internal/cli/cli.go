@@ -128,13 +128,20 @@ func (e *env) run(args []string, version string) int {
 		name = "list"
 	}
 	if name == "help" {
-		if len(args) > 1 {
-			if c, ok := find(args[1]); ok {
-				f := flag.NewFlagSet(c.name, flag.ContinueOnError)
-				c.flags(f)
-				e.commandHelp(c, f)
-				return OK
+		if len(args) > 1 && args[1] != "help" && args[1] != "version" {
+			topic := args[1]
+			if topic == "ls" {
+				topic = "list"
 			}
+			c, ok := find(topic)
+			if !ok {
+				fmt.Fprintf(e.errOut, "glossa: unknown command %q. Run: glossa help\n", args[1])
+				return Usage
+			}
+			f := flag.NewFlagSet(c.name, flag.ContinueOnError)
+			c.flags(f)
+			e.commandHelp(c, f)
+			return OK
 		}
 		e.help()
 		return OK

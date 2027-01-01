@@ -625,8 +625,13 @@ func checkCmd(f *flag.FlagSet) func(*env, []string) error {
 		if err != nil {
 			return err
 		}
+		for _, id := range args {
+			if _, _, err := book.Find(sum.Sections, id); err != nil {
+				return err
+			}
+		}
 		state := sum.State
-		found := 0
+		checked, found := 0, 0
 		for _, s := range sum.Sections {
 			if len(args) > 0 && !slices.Contains(args, s.ID) {
 				continue
@@ -635,6 +640,7 @@ func checkCmd(f *flag.FlagSet) func(*env, []string) error {
 			if recap == "" || state.Status(s.ID) == book.Pending {
 				continue
 			}
+			checked++
 			issues := glossary.Check(recap, s.Words, sum.Meta.Lang)
 			entry := state.Entry(s.ID)
 			entry.Status, entry.Issues = book.Done, nil
@@ -653,9 +659,12 @@ func checkCmd(f *flag.FlagSet) func(*env, []string) error {
 		if err := b.SaveState(state); err != nil {
 			return err
 		}
-		if found == 0 {
+		switch {
+		case checked == 0:
+			e.printf("Nothing to check. No recap has been written yet.\n")
+		case found == 0:
 			e.printf("All clear.\n")
-		} else {
+		default:
 			e.printf("\n%s with notes. Redo with: glossa redo <id>\n", count(found, "section"))
 		}
 		return nil
