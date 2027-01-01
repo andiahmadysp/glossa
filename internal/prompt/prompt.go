@@ -205,7 +205,8 @@ func fieldRules(o Options) string {
 		r = append(r, "Do not paraphrase sentences.")
 	}
 	if !o.GlossOnly {
-		r = append(r, `"names": people, places and terms that are new in this section. "note": one short line in `+
+		r = append(r, `"names": the proper names of people and places, and terms the book itself coins or defines, that are new `+
+			`in this section. Never an ordinary word or a title on its own (master, captain, mother). "note": one short line in `+
 			LangName(o.Lang)+`, only what the book has said up to this section, never what happens later.`)
 	}
 	return "Field rules:\n- " + strings.Join(r, "\n- ")

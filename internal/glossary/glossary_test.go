@@ -166,3 +166,24 @@ func TestMatcherAfterAQuote(t *testing.T) {
 		t.Fatalf("%v", got)
 	}
 }
+
+func TestNewNameInsideANote(t *testing.T) {
+	b := book.Open(t.TempDir())
+	if err := b.Init(); err != nil {
+		t.Fatal(err)
+	}
+	secs := []book.Section{{ID: "s001"}, {ID: "s002"}}
+	if _, err := addNames(b, secs, "s001", []book.Name{{Name: "Mira", Note: "sister of Tom, a friend of Annabel"}}); err != nil {
+		t.Fatal(err)
+	}
+	// both appear inside Mira's note and are still new
+	n, err := addNames(b, secs, "s002", []book.Name{{Name: "Tom", Note: "the miller"}, {Name: "Ann", Note: "a maid"}, {Name: "mira", Note: "again"}})
+	if err != nil || n != 2 {
+		t.Fatalf("added %d %v\n%s", n, err, b.Notes())
+	}
+	// a title on its own is not a name
+	n, err = addNames(b, secs, "s002", []book.Name{{Name: "master", Note: "the boss"}, {Name: "The lieutenant", Note: "an officer"}})
+	if err != nil || n != 0 {
+		t.Fatalf("added %d %v\n%s", n, err, b.Notes())
+	}
+}

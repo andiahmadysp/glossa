@@ -96,12 +96,12 @@ func addNames(b *book.Book, sections []book.Section, id string, found []book.Nam
 		at[s.ID] = i
 	}
 	notes := b.Notes()
-	low := strings.ToLower(notes)
+	listed := listedNames(notes)
 	added, changed := 0, false
 	for _, n := range found {
 		n.Name = strings.Join(strings.Fields(n.Name), " ")
 		n.Note = strings.Join(strings.Fields(n.Note), " ")
-		if n.Name == "" {
+		if n.Name == "" || bareTitle(n.Name) {
 			continue
 		}
 		if i := slices.IndexFunc(names, func(old book.Name) bool { return strings.EqualFold(old.Name, n.Name) }); i >= 0 {
@@ -116,7 +116,7 @@ func addNames(b *book.Book, sections []book.Section, id string, found []book.Nam
 			}
 			continue
 		}
-		if strings.Contains(low, strings.ToLower(n.Name)) {
+		if listed[strings.ToLower(book.MatchName(n.Name))] {
 			continue
 		}
 		line := nameLine(n)
@@ -125,7 +125,7 @@ func addNames(b *book.Book, sections []book.Section, id string, found []book.Nam
 		} else {
 			notes += "\n" + line + "\n"
 		}
-		low += "\n" + strings.ToLower(line)
+		listed[strings.ToLower(book.MatchName(n.Name))] = true
 		n.Section = id
 		names = append(names, n)
 		added++
@@ -137,6 +137,33 @@ func addNames(b *book.Book, sections []book.Section, id string, found []book.Nam
 		return 0, err
 	}
 	return added, b.SaveNames(names)
+}
+
+// listedNames are the names the notes already have a line for, in any section of the file.
+func listedNames(notes string) map[string]bool {
+	out := map[string]bool{}
+	for _, line := range strings.Split(notes, "\n") {
+		if item, ok := strings.CutPrefix(line, "- "); ok {
+			name, _, _ := strings.Cut(item, ": ")
+			out[strings.ToLower(book.MatchName(name))] = true
+		}
+	}
+	return out
+}
+
+var titles = map[string]bool{"master": true, "mistress": true, "lieutenant": true, "captain": true, "sergeant": true,
+	"colonel": true, "general": true, "major": true, "doctor": true, "sir": true, "madam": true, "lady": true, "lord": true,
+	"mother": true, "father": true, "uncle": true, "aunt": true, "brother": true, "sister": true, "boy": true, "girl": true,
+	"man": true, "woman": true, "king": true, "queen": true, "prince": true, "princess": true}
+
+// bareTitle is a rank or relation written as an ordinary word, which would be marked all over
+// the book. Capitalised, "the Captain" can be what a character is called.
+func bareTitle(name string) bool {
+	word := book.MatchName(name)
+	if article, rest, ok := strings.Cut(word, " "); ok && strings.EqualFold(article, "the") {
+		word = rest
+	}
+	return titles[word]
 }
 
 func nameLine(n book.Name) string {
