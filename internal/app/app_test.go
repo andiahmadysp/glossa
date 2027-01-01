@@ -270,3 +270,16 @@ func TestRecapsOffStillAsksForNames(t *testing.T) {
 		}
 	}
 }
+
+func TestCleanPathDecodesFileLinks(t *testing.T) {
+	for in, want := range map[string]string{
+		"file:///b/caf%C3%A9%20%281%29.txt": "/b/café (1).txt",
+		"'file:///b/a%20b.epub'":            "/b/a b.epub",
+		"file:///b/100%.epub":               "/b/100%.epub",
+		"/b/50%25.epub":                     "/b/50%25.epub", // a plain path is left as it is
+	} {
+		if got := CleanPath(in); got != want {
+			t.Errorf("CleanPath(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

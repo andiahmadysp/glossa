@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,7 +54,11 @@ func CleanPath(s string) string {
 		s = s[1 : len(s)-1]
 	}
 	if rest, ok := strings.CutPrefix(s, "file://"); ok {
-		s = strings.ReplaceAll(rest, "%20", " ")
+		if plain, err := url.PathUnescape(rest); err == nil {
+			s = plain
+		} else { // a lone % in a name nobody encoded
+			s = strings.ReplaceAll(rest, "%20", " ")
+		}
 	}
 	if runtime.GOOS != "windows" && strings.Contains(s, `\`) {
 		if _, err := os.Stat(s); err != nil {
