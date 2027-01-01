@@ -98,7 +98,7 @@ func (m *Meta) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &m.extra); err != nil {
 		return err
 	}
-	for _, k := range []string{"title", "author", "slug", "lang", "source", "target_words", "created", "credit", "engine", "author_set", "info"} {
+	for _, k := range []string{"title", "author", "slug", "lang", "source", "target_words", "created", "credit", "engine", "author_set", "info", "cover_set"} {
 		delete(m.extra, k)
 	}
 	return nil

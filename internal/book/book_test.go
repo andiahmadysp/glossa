@@ -1,6 +1,8 @@
 package book
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -19,5 +21,20 @@ func TestHandWrittenNameMatchesWholeWords(t *testing.T) {
 	names, err := b.Names()
 	if err != nil || len(names) != 1 || names[0].Section != "s002" {
 		t.Fatalf("%+v %v", names, err)
+	}
+}
+
+func TestMetaKeepsEachKeyOnce(t *testing.T) {
+	var m Meta
+	if err := json.Unmarshal([]byte(`{"title":"T","cover_set":true,"mine":1}`), &m); err != nil {
+		t.Fatal(err)
+	}
+	m.CoverSet = false
+	data, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "cover_set") || !strings.Contains(string(data), `"mine":1`) {
+		t.Fatalf("%s", data)
 	}
 }
