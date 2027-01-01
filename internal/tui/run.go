@@ -339,11 +339,6 @@ func (r *runScreen) update(m *Model, msg tea.Msg) tea.Cmd {
 				j.run.Stop()
 				return nil
 			})
-		case "w":
-			if !j.flags.Wait {
-				j.flags.Wait = true
-				return m.say("This run does not wait yet. Stop and start it again with wait, or let it stop at the limit")
-			}
 		case "esc", "q":
 			if !m.inline {
 				return m.pop()

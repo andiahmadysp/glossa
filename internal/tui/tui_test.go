@@ -552,3 +552,15 @@ func TestSkippedSetupStaysSkipped(t *testing.T) {
 		t.Fatalf("settings not written: %v %v", exists, err)
 	}
 }
+
+func TestNoHiddenKeyDuringARun(t *testing.T) {
+	m, _ := newTest(t)
+	t.Setenv("GLOSSA_DEMO_FAST", "")
+	keys(t, m, "enter", "enter")
+	keys(t, m, "w")
+	if strings.Contains(view(m), "does not wait yet") {
+		t.Fatal(view(m))
+	}
+	keys(t, m, "esc", "esc", "q", "y")
+	drain(t, m)
+}
